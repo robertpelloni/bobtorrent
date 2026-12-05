@@ -14,3 +14,9 @@ torrents.json
 wallet.json
 
 # Jules AI session logs (auto-generated, not needed in repo)
+
+# CMake build output (never track)
+build/
+**/build/
+CMakeCache.txt
+CMakeFiles/
