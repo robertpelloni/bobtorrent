@@ -2025,9 +2025,57 @@ func publicBaseURL(r *http.Request) string {
 	return fmt.Sprintf("%s://%s", scheme, r.Host)
 }
 
+// corsTrustedOrigin reports whether a browser's Origin header may act on this
+// server. By default only loopback origins and the request's own host are trusted,
+// which covers the same-origin dashboard (served from this same port) and local
+// dev. Extra origins can be supplied via BOBTORRENT_CORS_ORIGINS (comma-separated)
+// for tunneled/remote deployments. An absent Origin marks a non-browser client
+// (curl/Go/CLI), which is not subject to CORS and is allowed through.
+//
+// Why not `*`: a wildcard lets any website a user happens to visit drive the
+// state-mutating endpoints (publish-manifest, submit-proof, burn, ...) from the
+// victim's own browser and read the responses (drive-by localhost CSRF/theft).
+func corsTrustedOrigin(origin string, r *http.Request) bool {
+	if origin == "" {
+		return true // non-browser client; CORS does not apply
+	}
+	if list := os.Getenv("BOBTORRENT_CORS_ORIGINS"); list != "" {
+		for _, o := range strings.Split(list, ",") {
+			if strings.EqualFold(strings.TrimSpace(o), origin) {
+				return true
+			}
+		}
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	host := u.Hostname()
+	if host == "localhost" || host == "127.0.0.1" || host == "::1" {
+		return true
+	}
+	// Same host the request arrived on (LAN IP / tunnel host) is treated as first-party.
+	return strings.EqualFold(u.Host, r.Host)
+}
+
 func withCORS(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		origin := r.Header.Get("Origin")
+		trusted := corsTrustedOrigin(origin, r)
+
+		// Reject cross-origin state-changing calls outright. This is what actually
+		// stops drive-by localhost CSRF: CORS headers alone only gate whether the
+		// caller can *read* the response, not whether the request is sent.
+		if !trusted && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+			http.Error(w, "cross-origin request rejected", http.StatusForbidden)
+			return
+		}
+		if origin != "" && trusted {
+			// Echo the specific trusted origin instead of "*" so untrusted sites
+			// cannot read responses. Vary: Origin keeps shared caches honest.
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Add("Vary", "Origin")
+		}
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 		if r.Method == http.MethodOptions {
