@@ -72,3 +72,13 @@
 
 ## Gap Analysis (2026-12-08) — UI ↔ backend feature coverage COMPLETE
 Mapped all `mux.HandleFunc` backend routes against the dashboard's actual calls (`fetch`/`jget` in `web/ui/app.js` + `index.html`). **Every user-facing backend feature is wired to the frontend** (31 UI-called endpoints: status, bankroll, transactions, blobs, assets, lattice, proposals, nfts, swaps, anchors, peers, persistence, subscriptions, ingest, upload, publish, mint/burn, spora, filecoin, fhe-oracle, key/generate, wallet airdrop, etc.). The routes with no UI are all **infrastructure, not features**: `/announce` (BitTorrent tracker protocol — used by torrent clients), `/debug/pprof/*` (Go profiling), `/api/blobs|lattice|channels/browse` (unused `/api/*` aliases of the same handlers), and `/favicon.ico` (static). So Section 3's "backend features missing UI" gap = **none**.
+
+## Economic model — reward funding (OPEN DESIGN DECISION, found 2026-12-08)
+The core "get paid to seed/download" loop is currently **non-functional**: proof-of-play rewards transfer from the supernode's `nodeWallet`, which is never funded (balance 0), so every payout fails (`insufficient bankroll`). The lattice (bobcoin/go-lattice) is a **transfer-only block lattice** (send/receive; coin created only by the `SYSTEM_GENESIS` `open` block that funds bobcoin's `systemWallet`), and the supernode's `nodeWallet` is a *different, unfunded* account. The economy ledger also logs rewards as `MINT` while the lattice does a `send` — an unresolved mint-vs-transfer inconsistency.
+
+**Design decision needed (owner + multi-model consensus):** how does the reward economy create/distribute value?
+- **A. Transfer model:** rewards pay from a funded wallet — point the reward path at the genesis-funded `systemWallet`, or give `nodeWallet` a genesis/reward-pool allocation. Preserves a fixed supply; needs a budget + who funds it.
+- **B. Mint model:** add a true `mint`/coinbase block type so proof-of-play mints new coin (matches the `MINT` ledger record). Enables "play-to-earn" but is inflationary — needs monetary policy (emission cap/schedule).
+- **C. Hybrid:** a pre-funded reward pool (operator deposits BOB) that drains as players earn — simplest demo, no monetary change, but finite rewards.
+
+This decision gates the project's central value proposition and should get multi-model review (Gemini/ChatGPT via Muse.ai) before implementation. `cmd/proof_e2e` is the regression tool that will verify whichever model is chosen.
