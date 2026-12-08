@@ -13,8 +13,18 @@ import asyncio, json, urllib.request
 import websockets
 
 BASE = "http://localhost:8002"
+# Exhaustive GET-route manifest (from cmd/supernode-go/main.go mux.HandleFunc +
+# registerBobcoinProxies lattice routes). The SPA at / auto-fetches many of these;
+# sweeping them explicitly gives per-route status for the coverage matrix.
 ROUTES = ["/", "/blocks", "/nfts", "/peers", "/bankroll", "/transactions",
-          "/channels/browse", "/stats", "/assets", "/matchmaking"]
+          "/channels/browse", "/stats", "/assets", "/matchmaking",
+          "/blobs", "/lattice", "/proposals", "/swaps", "/anchors",
+          "/persistence/verify", "/status", "/status/i2p", "/filecoin/status",
+          "/filecoin/deals", "/subscriptions", "/ingest/status",
+          "/api/blobs", "/api/lattice", "/api/channels/browse",
+          "/spora/123", "/ingest/status?id=probe", "/favicon.ico", "/storage.wasm", "/wasm_exec.js"]
+# Note: /spora/<challenge> and /ingest/status?id= need a path/query param; the
+# bare forms correctly 400 (validated live 2026-12-08), so sweep them with params.
 CAPTURE_SECONDS_PER_ROUTE = 3.0
 
 def browser_ws():

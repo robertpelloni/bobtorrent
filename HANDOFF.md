@@ -189,3 +189,10 @@ The pi-lens `no-inner-html-js` gate kept reporting the SAME findings at **L476/5
 - `VERSION` bumped 11.60.90 → 11.60.92; CHANGELOG entries for both XSS fixes added.
 - supernode `:8002` + lattice `:4002` healthy (200). Edge CDP `:9222` was DOWN at this point, so the dual-agent Muse.ai E2E audit remains blocked.
 - bobcoin submodule clean at `eb8e46a5` (matches gitlink; the `m` in `git status` is just untracked build artifacts, no superproject action needed).
+
+### E2E audit (2026-12-08, Edge CDP :9222 live) — LOCAL PASS CLEAN
+Ran `verification/cdp_dashboard_audit.py` against the live supernode dashboard (`localhost:8002`) after Edge CDP came up. Expanded its ROUTES to the full ~30-route GET manifest (from `mux.HandleFunc` + `registerBobcoinProxies`).
+- **Phase 2 (GET sweep, 30 routes): 0 console errors, 0 uncaught exceptions, 0 real network failures.** The only 4xx are `/ingest/status` bare → 400 "job ID required" and `?id=probe` → 404 "job not found" — both CORRECT param validation (a bare status call and an unknown job id *should* reject). `/spora/<challenge>` requires an integer challenge (bare `/spora/` correctly 400s; `/spora/123` → 200). These are audit-route artifacts, not bugs.
+- **Phase 3 (POST negative-path, non-destructive): all 7 mutating endpoints** (`/mint /burn /publish-manifest /submit-proof /add-torrent /remove-torrent /publish`) reject an empty `{}` body with **400** — no 500 crashes. `/publish-manifest` returns "manifest is empty" (the 11.60.85 fix holds).
+- **Phase 4 (Muse.ai cross-agent audit): BLOCKED** — Edge CDP showed only Copilot / ChatGPT / new-tab tabs; no Muse.ai chat tab was open to dispatch to. Needs Muse.ai open in the browser.
+- Confirms the 11.60.91–92 DOM-rendering refactor broke nothing (dashboard loads clean).
