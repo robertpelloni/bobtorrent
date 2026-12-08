@@ -6,6 +6,16 @@
 - Closes a real **attribute-injection XSS** in `refreshSubscriptions`: a subscriber's `publicKey` was string-interpolated into an inline `onclick` (`onclick="alert('...${keyStr}')"`) — `esc()` could NOT fix it (HTML-decoding precedes JS parsing), so the button is now built with `addEventListener`, key passed via closure.
 - Fixed raw-interpolated fields across the lattice/economy/services/peers panels (proposal status, swap amount/status, tx fields, service names) that were interpolated into `innerHTML` unescaped.
 - Removed the now-unused `esc()` helper (`textContent` supersedes it). `node --check` + `go build` clean.
+
+### Added
+- **Dashboard UI polish (Section 5):** descriptive `title=` tooltips on 14 previously-unlabeled inputs/buttons (magnet/torrent input, ingest path, topic creation, chat, identity keypair, attestation verifier, block composer) — a consistent 123 titled controls.
+- **`IDEAS.md` security & integrity roadmap** — 5 aggressive-but-grounded ideas driven by real defects found this session (CSP + Trusted Types, capability-token minting, verifiable proofs, self-healing service graph, signed submodule-pin integrity).
+
+### Changed
+- **UI ↔ backend gap analysis recorded in `ROADMAP.md`** — every user-facing backend feature is wired to the dashboard; the only UI-less routes are infrastructure (tracker protocol, Go pprof, unused `/api/*` aliases, static favicon). Merged upstream `tape` 5.11.0 (`bd09d7c`), clean.
+
+### Security
+- **`/mint` + `/burn` now loopback-only by default** (closes a HIGH unauthenticated bankroll-drain). `processMintCompatibility` signs a real lattice `send` from `nodeWallet`, so a remote caller could pay themselves from the node's bankroll. Both handlers now enforce `requireEconomyLocal` (reject non-loopback `REMOTE_ADDR`); `BOBTORRENT_MINT_ALLOW_REMOTE=1` opts back in. Full capability-token / issuer-signature model remains an owner decision (see `TODO.md`).
 - **Tooling note:** the pi-lens `no-inner-html-js` gate got stuck on a stale ast-grep cache — it kept reporting findings at L476/510/539 after the code was clean, and its own "re-check is still running" never completed. Verified clean independently via live `ast-grep` (0 matches), grep, `node --check`, and `pyflakes`. The gate is advisory (commits land). See HANDOFF.md.
 
 ## [11.60.91] - 2026-12-08

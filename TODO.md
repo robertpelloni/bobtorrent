@@ -1,13 +1,13 @@
 # BobTorrent TODO
 
-## 🔴 HIGH — Security: unauthenticated `/mint` + `/burn` (owner decision needed)
+## 🟡 MITIGATED (interim) — `/mint` + `/burn` now loopback-only; fuller model = owner decision
 **Found 2026-12-08 (v11.60.92 audit).** `POST /mint` and `POST /burn` (`cmd/supernode-go/main.go` → `handleMint` L1456, `handleBurn` L1429) accept `amount`/`reason`/`address` with **no authentication, no signature, no authorization** (only `amount > 0`). Consequences:
 - **Unauthenticated node-wallet spending:** `processMintCompatibility` (L1144), when given an `address`, builds + signs a lattice `"send"` from `nodeWallet` to that address and submits it to `/process`. Anyone who can reach the port can **drain the node's bankroll to an arbitrary address**.
 - **Ledger manipulation:** arbitrary `MINT`/`BURN` rows are written via `recordEconomyTransaction`.
 - The dashboard exposes unauthenticated **Mint**/**Burn** buttons (`index.html` L485–486 → `economyAction('mint'|'burn')`).
 
-This is the **same class as the submit-proof unauthenticated-mint fixed in 11.60.86, but worse** (no threshold, direct spend). Mitigation is an **owner decision** because the correct auth boundary depends on the deployment model (local-only vs. network-exposed tracker):
-- **(a) Loopback-only guard** — reject non-loopback `REMOTE_ADDR` on `/mint` `/burn`. Keeps the local dashboard working; closes the remote hole; breaks remote-dashboard mint.
+This is the **same class as the submit-proof unauthenticated-mint fixed in 11.60.86, but worse** (no threshold, direct spend). **Interim hardening APPLIED (v11.60.92):** both handlers now enforce a **loopback-only guard** (`requireEconomyLocal`) — secure by default, keeps the local dashboard working, overridable via `BOBTORRENT_MINT_ALLOW_REMOTE=1`. The **fuller model is still an owner decision** (depends on deployment: local-only vs. network-exposed tracker):
+- **(a) Loopback-only guard** — reject non-loopback `REMOTE_ADDR` on `/mint` `/burn`. Keeps the local dashboard working; closes the remote hole; breaks remote-dashboard mint. **✅ APPLIED as the default (v11.60.92).**
 - **(b) Admin token** — `BOBTORRENT_ADMIN_TOKEN` env + `X-Admin-Token` header, default-deny. Works remotely with the token.
 - **(c) Ed25519 issuer signature** — consistent with the submit-proof `torrent.Verify` gate; a configured issuer key signs `mint:<address>:<amount>:<reason>`.
 

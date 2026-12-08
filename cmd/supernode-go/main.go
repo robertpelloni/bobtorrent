@@ -1426,7 +1426,34 @@ func handleTransactions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, transactions)
 }
 
+// requireEconomyLocal gates the economy write endpoints (mint/burn) behind a
+// loopback-only policy BY DEFAULT. Mint/burn are privileged: the mint path
+// (processMintCompatibility) signs a real lattice `send` from nodeWallet that can
+// move the node's bankroll to an arbitrary address, so leaving them reachable from
+// the network is a wallet-drain risk. We therefore accept mint/burn only from
+// loopback unless the operator explicitly opts in to remote economy writes with
+// BOBTORRENT_MINT_ALLOW_REMOTE=1. This is the conservative interim hardening; the
+// fuller capability-token / issuer-signature design is documented in TODO.md as the
+// owner decision. Returns true when the request may proceed.
+func requireEconomyLocal(w http.ResponseWriter, r *http.Request) bool {
+	if strings.EqualFold(os.Getenv("BOBTORRENT_MINT_ALLOW_REMOTE"), "1") {
+		return true // operator explicitly opted in to remote economy writes
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr // no port; treat the raw value as the host
+	}
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		return true // local request: allowed
+	}
+	http.Error(w, "economy writes are loopback-only by default; set BOBTORRENT_MINT_ALLOW_REMOTE=1 to allow remote", http.StatusForbidden)
+	return false
+}
+
 func handleBurn(w http.ResponseWriter, r *http.Request) {
+	if !requireEconomyLocal(w, r) {
+		return
+	}
 	if r.Method != http.MethodPost {
 		http.Error(w, "POST required", http.StatusMethodNotAllowed)
 		return
@@ -1454,6 +1481,9 @@ func handleBurn(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleMint(w http.ResponseWriter, r *http.Request) {
+	if !requireEconomyLocal(w, r) {
+		return
+	}
 	if r.Method != http.MethodPost {
 		http.Error(w, "POST required", http.StatusMethodNotAllowed)
 		return
