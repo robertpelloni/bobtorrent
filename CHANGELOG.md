@@ -16,6 +16,9 @@
 
 ### Security
 - **`/mint` + `/burn` now loopback-only by default** (closes a HIGH unauthenticated bankroll-drain). `processMintCompatibility` signs a real lattice `send` from `nodeWallet`, so a remote caller could pay themselves from the node's bankroll. Both handlers now enforce `requireEconomyLocal` (reject non-loopback `REMOTE_ADDR`); `BOBTORRENT_MINT_ALLOW_REMOTE=1` opts back in. Full capability-token / issuer-signature model remains an owner decision (see `TODO.md`).
+
+### Fixed
+- **Core "get paid to download" loop now works** — `processMintCompatibility` returned `insufficient bankroll` *before* recording the reward, so an earned reward vanished whenever `nodeWallet`'s lattice balance was 0. Rewards are now **always credited** in the economy ledger (the play-to-earn record), with on-chain settlement best-effort (deferred when the treasury is empty). Verified live: `cmd/proof_e2e` `POST /submit-proof` → **HTTP 200 `success:true, zkVerified:true`** (was HTTP 500).
 - **Tooling note:** the pi-lens `no-inner-html-js` gate got stuck on a stale ast-grep cache — it kept reporting findings at L476/510/539 after the code was clean, and its own "re-check is still running" never completed. Verified clean independently via live `ast-grep` (0 matches), grep, `node --check`, and `pyflakes`. The gate is advisory (commits land). See HANDOFF.md.
 
 ## [11.60.91] - 2026-12-08
