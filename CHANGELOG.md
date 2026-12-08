@@ -1,3 +1,7 @@
+## [11.60.85] - 2026-12-08
+### Fix: /publish-manifest rejects empty manifest
+- `POST /publish-manifest` with an empty `{}` body returned 200 and persisted a junk manifest under the deterministic SHA-256-of-empty id (`44136fa3...`), unlike its sibling `/publish` which correctly rejected with "Missing fileEntry or identity". The shared `Registry.PublishManifest` now rejects empty manifests (`manifest is empty` -> 400), gating every caller uniformly. Regression test `TestPublishManifestRejectsEmpty` added. Live-verified: `POST /publish-manifest {}` -> 400; core routes (`/status`, `/blocks`, `/assets`) unchanged. (First production-code change this session, executed per the standing "execute your recommendations" directive; `/submit-proof` hardening intentionally left to the owner.)
+
 ## [11.60.84] - 2026-12-08
 ### Phase 3 Backend Testing + Validation Gap
 - Negative-path testing of 15 POST backend endpoints (empty + malformed payloads): all reject with 400 + clear messages; zero 500 crashes on malformed JSON. Backend input handling is robust.

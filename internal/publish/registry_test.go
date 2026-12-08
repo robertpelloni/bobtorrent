@@ -108,3 +108,19 @@ func TestRegistryDurability(t *testing.T) {
 		t.Fatalf("unexpected manifest id after re-opening: %s", list[0].ID)
 	}
 }
+
+func TestPublishManifestRejectsEmpty(t *testing.T) {
+	baseDir := t.TempDir()
+	registry, err := NewRegistry(baseDir)
+	if err != nil {
+		t.Fatalf("NewRegistry failed: %v", err)
+	}
+	defer registry.Close()
+
+	// Regression guard for the 2026-12-08 empty-body finding: an empty manifest
+	// must be rejected up front rather than persisting a junk entry under the
+	// deterministic SHA-256-of-empty id.
+	if _, err := registry.PublishManifest(map[string]interface{}{}, "http://localhost:8000"); err == nil {
+		t.Fatal("expected error publishing empty manifest, got nil")
+	}
+}

@@ -160,6 +160,13 @@ func (r *Registry) StoreShard(hash string, data []byte, publicBaseURL string) (*
 // have been uploaded. The manifest ID defaults to encryption.ciphertextHash if
 // available, otherwise it is derived from the manifest JSON bytes.
 func (r *Registry) PublishManifest(manifest map[string]interface{}, publicBaseURL string) (*StoredManifest, error) {
+	// Reject empty manifests up front. Without this, an empty request body derives
+	// the deterministic SHA-256-of-empty id and persists a junk manifest (found in
+	// the 2026-12-08 E2E audit, v11.60.85). /publish already requires fileEntry +
+	// identity; this gates every caller of the shared publish path uniformly.
+	if len(manifest) == 0 {
+		return nil, fmt.Errorf("manifest is empty")
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
