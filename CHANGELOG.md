@@ -10,6 +10,7 @@
 ### Added
 - **Dashboard UI polish (Section 5):** descriptive `title=` tooltips on 14 previously-unlabeled inputs/buttons (magnet/torrent input, ingest path, topic creation, chat, identity keypair, attestation verifier, block composer) — a consistent 123 titled controls.
 - **`IDEAS.md` security & integrity roadmap** — 5 aggressive-but-grounded ideas driven by real defects found this session (CSP + Trusted Types, capability-token minting, verifiable proofs, self-healing service graph, signed submodule-pin integrity).
+- **`GET /rewards/earned/<address>`** — per-player play-to-earn balance (sum of that address's reward credits) so "get paid to download" is visible per-user instead of only in the global transaction log. Returns the earned total, reward count, and settlement status (economy-ledger now; on-chain deferred until the treasury is funded).
 
 ### Changed
 - **UI ↔ backend gap analysis recorded in `ROADMAP.md`** — every user-facing backend feature is wired to the dashboard; the only UI-less routes are infrastructure (tracker protocol, Go pprof, unused `/api/*` aliases, static favicon). Merged upstream `tape` 5.11.0 (`bd09d7c`), clean.

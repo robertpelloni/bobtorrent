@@ -387,6 +387,7 @@ func startTrackerServices() {
 	mux.HandleFunc("/filecoin/deals", withCORS(handleFilecoinDeals))
 	mux.HandleFunc("/bankroll", withCORS(handleBankroll))
 	mux.HandleFunc("/transactions", withCORS(handleTransactions))
+	mux.HandleFunc("/rewards/earned/", withCORS(handleRewardsEarned))
 	mux.HandleFunc("/mint", withCORS(handleMint))
 
 	mux.HandleFunc("/burn", withCORS(handleBurn))
@@ -1433,6 +1434,39 @@ func handleTransactions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, transactions)
+}
+
+// handleRewardsEarned returns the total play-to-earn rewards credited to an address
+// (the sum of its MINT/reward transactions in the economy ledger). This is the
+// "earned" balance a player sees right after a proof — independent of on-chain
+// settlement, which may be deferred while the node's lattice wallet is unfunded.
+// It makes "get paid to download" visible per-user instead of only as a global
+// transaction log. GET /rewards/earned/<address>.
+func handleRewardsEarned(w http.ResponseWriter, r *http.Request) {
+	address := strings.TrimPrefix(r.URL.Path, "/rewards/earned/")
+	if address == "" || address == r.URL.Path {
+		http.Error(w, `{"success": false, "error": "address required"}`, http.StatusBadRequest)
+		return
+	}
+	txs, err := economyDB.ListTransactions()
+	if err != nil {
+		http.Error(w, fmt.Sprintf("failed to list transactions: %v", err), http.StatusInternalServerError)
+		return
+	}
+	var earned float64
+	var rewards int
+	for _, tx := range txs {
+		if tx.Address == address && (tx.Type == "MINT" || tx.Type == "REWARD") {
+			earned += tx.Amount
+			rewards++
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"address":    address,
+		"earned":     earned,
+		"rewards":    rewards,
+		"settlement": "economy-ledger (on-chain settlement deferred until the treasury is funded — see ROADMAP Economic model)",
+	})
 }
 
 // requireEconomyLocal gates the economy write endpoints (mint/burn) behind a
