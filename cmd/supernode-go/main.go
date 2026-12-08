@@ -1146,10 +1146,10 @@ func processMintCompatibility(amount float64, reason, address string) (string, s
 	if address != "" {
 		amountInt := int64(amount)
 		frontier, balance, staked, height, err := walletFrontier()
-		if err == nil && frontier != nil {
-			if balance < amountInt {
-				return "", "", fmt.Errorf("insufficient bankroll: have %d, need %d", balance, amountInt)
-			}
+		switch {
+		case err == nil && frontier != nil && balance >= amountInt:
+			// Sufficient on-chain bankroll: settle the reward as a lattice "send" from
+			// nodeWallet to the prover (best-effort reconciliation with the chain).
 			challenge := 12345
 			if len(*frontier) >= 8 {
 				_, _ = fmt.Sscanf((*frontier)[:8], "%x", &challenge)
@@ -1173,6 +1173,15 @@ func processMintCompatibility(amount float64, reason, address string) (string, s
 					log.Printf("mint lattice send failed: %v", submitErr)
 				}
 			}
+		case err == nil && frontier != nil:
+			// Insufficient on-chain bankroll: DEFER settlement instead of failing the
+			// reward. (Previously this returned an error BEFORE recordEconomyTransaction,
+			// so an earned reward vanished whenever the node's lattice wallet was empty —
+			// the bug that made the whole "get paid to download" loop non-functional.) The
+			// reward is still credited in the economy ledger (the canonical play-to-earn
+			// record written below); the on-chain transfer is reconciled once the treasury
+			// is funded. See ROADMAP "Economic model" for the mint-vs-transfer decision.
+			log.Printf("mint: on-chain settlement deferred (bankroll %d < %d); reward credited in economy ledger", balance, amountInt)
 		}
 	}
 

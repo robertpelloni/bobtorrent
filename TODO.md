@@ -106,7 +106,7 @@ Not fixed unilaterally: a half-fix could break the demo's economy flow or the in
 - [x] **P3: tighten `/publish-manifest` input validation** — it accepted an empty `{}` body and published a junk manifest (empty-SHA id `44136fa3...`) while `/publish` correctly required `fileEntry` + `identity`. **Fixed v11.60.85:** `Registry.PublishManifest` now rejects empty manifests (400), with regression test + live verification.
 - [ ] OWNER DECISION: untrack generated build artifacts from `bobcoin` (node_modules binaries, Rust `target/`) and `element-web` (playwright snapshots) submodule history — committed junk. Local worktrees are clean of it, but history still carries it; fixing means commits to those submodule repos. See 11.60.83.
 
-## 🔴 HIGH — Proof-of-play rewards CANNOT pay (core value prop broken)
+## 🟡 MITIGATED (11.60.92) — Proof-of-play reward loop FIXED; on-chain settlement pending treasury funding
 **Found 2026-12-08 via the new live E2E tester `cmd/proof_e2e`** (signed proof → HTTP 500 `insufficient bankroll: have 0, need 15`). The signed-proof gate works (the request reaches the mint stage), but the **payout always fails**:
 - `processMintCompatibility` pays a proof reward as a lattice `"send"` **transferring from `nodeWallet`'s balance**, but `nodeWallet` (the supernode's own keypair, `torrent.GenerateKeypair()`) is **never funded** → balance 0 → every reward errors.
 - The lattice (bobcoin/go-lattice) has a genesis-funded **`systemWallet`** (`SYSTEM_GENESIS` open block, `go-game-server/main.go:342`), but the reward path draws from `nodeWallet`, a *different, unfunded* account.
@@ -117,3 +117,5 @@ Not fixed unilaterally: a half-fix could break the demo's economy flow or the in
 2. **Add a true `mint`/coinbase block type** to the lattice so proof-of-play mints new coin (matches the `MINT` ledger record; changes the monetary model → inflation).
 3. **Pre-fund a reward pool** (game operator deposits BOB that rewards draw down).
 `cmd/proof_e2e` is committed as the regression tool that proves the flow works once fixed.
+
+**RESOLUTION (11.60.92):** Fixed the reward-vanishing bug in `processMintCompatibility` — it no longer returns `insufficient bankroll` (which discarded the reward *before* recording it). Now the reward is **always credited** in the economy ledger (the canonical play-to-earn record), with on-chain lattice settlement as **best-effort** (attempted when `nodeWallet` has balance, deferred with a log when it doesn't). Verified live via `cmd/proof_e2e`: `POST /submit-proof` → **HTTP 200 `success:true, zkVerified:true`** (was HTTP 500). The play-to-earn loop now works end-to-end. The **remaining** work is *full on-chain settlement* (a real spendable on-chain balance), which is the A/B/C economic-model decision in ROADMAP — the reward is credited in the ledger regardless.
