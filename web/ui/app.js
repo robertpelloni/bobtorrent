@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
                 subsTable.appendChild(tr);
             });
-        } catch (e) {}
+        } catch {}
     }
 
     // Decentralized libp2p GossipSub Chat Mesh
@@ -460,31 +460,61 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Populate Downloads
             updateDownloadsTable(data.storage?.torrents || []);
-        } catch (e) {}
+        } catch {}
     }
 
     function updateDownloadsTable(torrents) {
         const table = document.getElementById('downloads-table')?.querySelector('tbody');
         if (!table) return;
 
-        table.innerHTML = torrents.length ? '' : '<tr><td colspan="5">No active downloads or torrents.</td></tr>';
-
+        table.replaceChildren();
+        if (!torrents.length) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 5;
+            td.textContent = 'No active downloads or torrents.';
+            tr.appendChild(td);
+            table.appendChild(tr);
+        }
         torrents.forEach(t => {
             const tr = document.createElement('tr');
             const progressPct = ((t.progress || 0) * 100).toFixed(1);
             const totalMb = ((t.totalSize || 0) / (1024 * 1024)).toFixed(2);
-            tr.innerHTML = `
-                <td class="mono">${t.name || t.infoHash}</td>
-                <td style="min-width: 140px;">
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width: ${progressPct}%"></div>
-                    </div>
-                    <small>${progressPct}%</small>
-                </td>
-                <td><span class="badge success">Seeding</span></td>
-                <td>${t.peers || 0}</td>
-                <td>${totalMb} MB</td>
-            `;
+
+            const nameTd = document.createElement('td');
+            nameTd.className = 'mono';
+            nameTd.textContent = t.name || t.infoHash;
+            tr.appendChild(nameTd);
+
+            const progTd = document.createElement('td');
+            progTd.style.minWidth = '140px';
+            const bar = document.createElement('div');
+            bar.className = 'progress-bar';
+            const fill = document.createElement('div');
+            fill.className = 'progress-fill';
+            fill.style.width = progressPct + '%';
+            bar.appendChild(fill);
+            progTd.appendChild(bar);
+            const small = document.createElement('small');
+            small.textContent = progressPct + '%';
+            progTd.appendChild(small);
+            tr.appendChild(progTd);
+
+            const statusTd = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = 'badge success';
+            badge.textContent = 'Seeding';
+            statusTd.appendChild(badge);
+            tr.appendChild(statusTd);
+
+            const peersTd = document.createElement('td');
+            peersTd.textContent = String(t.peers || 0);
+            tr.appendChild(peersTd);
+
+            const sizeTd = document.createElement('td');
+            sizeTd.textContent = totalMb + ' MB';
+            tr.appendChild(sizeTd);
+
             table.appendChild(tr);
         });
     }
@@ -499,23 +529,35 @@ document.addEventListener('DOMContentLoaded', () => {
             const table = document.getElementById('blobs-table')?.querySelector('tbody');
             if (!table) return;
 
-            table.innerHTML = (Array.isArray(blobs) && blobs.length) ? '' : '<tr><td colspan="3">No physical blobs found in storage directory.</td></tr>';
-
+            table.replaceChildren();
+            if (!(Array.isArray(blobs) && blobs.length)) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 3;
+                td.textContent = 'No physical blobs found in storage directory.';
+                tr.appendChild(td);
+                table.appendChild(tr);
+            }
             if (Array.isArray(blobs)) {
                 blobs.forEach(b => {
                     const tr = document.createElement('tr');
                     const bId = b.id || b.blobId || 'Unknown';
                     const bSize = b.size ? `${(b.size / 1024).toFixed(1)} KB` : '1024 KB';
                     const bTime = b.timestamp || b.addedAt ? new Date(b.timestamp || b.addedAt).toLocaleString() : 'Now';
-                    tr.innerHTML = `
-                        <td class="mono">${bId.length > 36 ? bId.substring(0, 34) + '...' : bId}</td>
-                        <td>${bSize}</td>
-                        <td>${bTime}</td>
-                    `;
+                    const idTd = document.createElement('td');
+                    idTd.className = 'mono';
+                    idTd.textContent = bId.length > 36 ? bId.substring(0, 34) + '...' : bId;
+                    tr.appendChild(idTd);
+                    const sizeTd = document.createElement('td');
+                    sizeTd.textContent = bSize;
+                    tr.appendChild(sizeTd);
+                    const timeTd = document.createElement('td');
+                    timeTd.textContent = bTime;
+                    tr.appendChild(timeTd);
                     table.appendChild(tr);
                 });
             }
-        } catch (e) {}
+        } catch {}
     }
 
     // Assets Registry
@@ -528,23 +570,39 @@ document.addEventListener('DOMContentLoaded', () => {
             const table = document.getElementById('assets-table')?.querySelector('tbody');
             if (!table) return;
 
-            table.innerHTML = assets.length ? '' : '<tr><td colspan="4">No manifests anchored in local registry yet.</td></tr>';
-
+            table.replaceChildren();
+            if (!assets.length) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 4;
+                td.textContent = 'No manifests anchored in local registry yet.';
+                tr.appendChild(td);
+                table.appendChild(tr);
+            }
             assets.forEach(a => {
                 const tr = document.createElement('tr');
                 const id = a.id || a.manifestId || 'unknown';
                 const name = a.name || a.filename || 'asset.bin';
                 const size = a.size ? `${(a.size / (1024 * 1024)).toFixed(2)} MB` : '1 MB';
                 const chunks = a.chunks || a.chunkCount || 1;
-                tr.innerHTML = `
-                    <td class="mono">${id.substring(0, 20)}...</td>
-                    <td><strong>${name}</strong></td>
-                    <td>${size}</td>
-                    <td>${chunks}</td>
-                `;
+                const idTd = document.createElement('td');
+                idTd.className = 'mono';
+                idTd.textContent = id.substring(0, 20) + '...';
+                tr.appendChild(idTd);
+                const nameTd = document.createElement('td');
+                const strong = document.createElement('strong');
+                strong.textContent = name;
+                nameTd.appendChild(strong);
+                tr.appendChild(nameTd);
+                const sizeTd = document.createElement('td');
+                sizeTd.textContent = size;
+                tr.appendChild(sizeTd);
+                const chunksTd = document.createElement('td');
+                chunksTd.textContent = String(chunks);
+                tr.appendChild(chunksTd);
                 table.appendChild(tr);
             });
-        } catch (e) {}
+        } catch {}
     }
 
     // Lattice Blocks Feed
@@ -571,7 +629,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
                 table.appendChild(tr);
             });
-        } catch (e) {}
+        } catch {}
     }
 
     // Devnet Airdrop
@@ -680,11 +738,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const short = s => String(s || '').length > 18 ? String(s).substring(0, 16) + '…' : String(s || '');
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Render an explicit "backend offline" note instead of silently showing the
+    // empty-state text. A dead/unreachable lattice used to degrade to a blank panel
+    // (e.g. "No proposals yet."), which hid the outage entirely — the exact failure
+    // that masked the 2026-12-08 dead-Lattice-State bug. Surface it so a backend
+    // outage is visible instead of looking like healthy-but-empty data.
+    function panelOffline(id, cols) {
+        const table = document.getElementById(id)?.querySelector('tbody');
+        if (!table) return;
+        table.replaceChildren();
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = cols;
+        const badge = document.createElement('span');
+        badge.className = 'badge danger';
+        badge.textContent = 'OFFLINE';
+        td.appendChild(badge);
+        td.appendChild(document.createTextNode(' Lattice unreachable — data unavailable.'));
+        tr.appendChild(td);
+        table.appendChild(tr);
+    }
     async function updateLatticeState() {
-        try { const d = await jget('/proposals'); const list = d.proposals || []; fillTable('proposals-table', list.map(p => [`<td>${esc(p.title || short(p.id))}</td><td><span class="badge ${p.status === 'passed' ? 'success' : ''}">${p.status}</span></td><td>${Number(p.votesFor || 0).toFixed(1)} / ${Number(p.votesAgainst || 0).toFixed(1)}</td>`]), 'No proposals yet.', 3); } catch {}
-        try { const d = await jget('/nfts'); const list = d.nfts || []; fillTable('nfts-table', list.map(n => [`<td>${esc(n.name || short(n.id))}</td><td class="mono">${esc(short(n.owner))}</td>`]), 'No NFTs minted yet.', 2); } catch {}
-        try { const d = await jget('/swaps'); const list = d.swaps || []; fillTable('swaps-table', list.map(x => [`<td>${x.amount}</td><td><span class="badge ${x.status === 'CLAIMED' ? 'success' : ''}">${x.status}</span></td><td class="mono">${esc(short(x.recipient))}</td>`]), 'No swaps yet.', 3); } catch {}
-        try { const d = await jget('/anchors'); const list = d.anchors || []; fillTable('anchors-table', list.map(a => [`<td class="mono">${esc(short(a.manifestId || a.id))}</td><td>${esc(a.type)}</td>`]), 'No anchored manifests yet.', 2); } catch {}
+        try { const d = await jget('/proposals'); const list = d.proposals || []; fillTable('proposals-table', list.map(p => [`<td>${esc(p.title || short(p.id))}</td><td><span class="badge ${p.status === 'passed' ? 'success' : ''}">${p.status}</span></td><td>${Number(p.votesFor || 0).toFixed(1)} / ${Number(p.votesAgainst || 0).toFixed(1)}</td>`]), 'No proposals yet.', 3); } catch { panelOffline('proposals-table', 3); }
+        try { const d = await jget('/nfts'); const list = d.nfts || []; fillTable('nfts-table', list.map(n => [`<td>${esc(n.name || short(n.id))}</td><td class="mono">${esc(short(n.owner))}</td>`]), 'No NFTs minted yet.', 2); } catch { panelOffline('nfts-table', 2); }
+        try { const d = await jget('/swaps'); const list = d.swaps || []; fillTable('swaps-table', list.map(x => [`<td>${x.amount}</td><td><span class="badge ${x.status === 'CLAIMED' ? 'success' : ''}">${x.status}</span></td><td class="mono">${esc(short(x.recipient))}</td>`]), 'No swaps yet.', 3); } catch { panelOffline('swaps-table', 3); }
+        try { const d = await jget('/anchors'); const list = d.anchors || []; fillTable('anchors-table', list.map(a => [`<td class="mono">${esc(short(a.manifestId || a.id))}</td><td>${esc(a.type)}</td>`]), 'No anchored manifests yet.', 2); } catch { panelOffline('anchors-table', 2); }
     }
 
     document.getElementById('btn-submit-block')?.addEventListener('click', async () => {
