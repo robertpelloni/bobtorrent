@@ -133,7 +133,7 @@
                     <div class="form-group" style="margin-top:12px">
                         <label for="magnet-input" title="Add a torrent to the swarm by magnet link (POST /add-torrent), upload a file (POST /upload), or remove by InfoHash (POST /remove-torrent)">Add / Remove Torrent</label>
                         <div class="input-action-row">
-                            <input type="text" id="magnet-input" placeholder="magnet:?xt=urn:btih:…  or 40-char InfoHash to remove">
+                            <input type="text" id="magnet-input" title="Magnet link (magnet:?xt=urn:btih:…) or a 40-char hex InfoHash to add to — or remove from — the torrent swarm." placeholder="magnet:?xt=urn:btih:…  or 40-char InfoHash to remove">
                             <button id="btn-add-torrent" class="primary-btn" title="Start downloading/seeding this magnet link">Add Magnet</button>
                             <button id="btn-remove-torrent" class="secondary-btn" title="Stop and remove the torrent with this InfoHash">Remove</button>
                         </div>
@@ -204,7 +204,7 @@
                         <div class="form-group">
                             <label for="ingest-path" title="Filename placed inside the data/ingest/ directory">Local File Path (Inside data/ingest/)</label>
                             <div class="input-action-row">
-                                <input type="text" id="ingest-path" placeholder="e.g. video.mp4, game_assets.tar">
+                                <input type="text" id="ingest-path" title="File path under data/ingest/ to ingest into content-addressed storage. Relative only — no '..' segments or absolute paths." placeholder="e.g. video.mp4, game_assets.tar">
                                 <button id="btn-ingest" class="primary-btn" title="Encrypts file into 1MB blobs and prepares descriptor">Ingest File</button>
                             </div>
                         </div>
@@ -247,7 +247,7 @@
                         <div class="form-group">
                             <label for="sub-key" title="The 64-character public key of the channel publisher">Channel Publisher Key (Hex)</label>
                             <div class="input-action-row">
-                                <input type="text" id="sub-key" placeholder="Enter 64-character public hex key">
+                                <input type="text" id="sub-key" title="The publisher's 64-character hex public key to follow. New signed manifests from this key appear in your subscriptions." placeholder="Enter 64-character public hex key">
                                 <button id="btn-subscribe" class="primary-btn" title="Subscribe and begin DHT tracking">Subscribe</button>
                             </div>
                         </div>
@@ -311,8 +311,8 @@
                             <span class="badge" title="GossipSub topics active on local node">Topics</span>
                         </div>
                         <div class="form-group">
-                            <input type="text" id="new-topic-name" placeholder="new-topic">
-                            <button id="btn-join-topic" class="secondary-btn full-width" style="margin-top: 6px;">Join Topic</button>
+                            <input type="text" id="new-topic-name" title="Name for a new gossip channel/topic to create and join." placeholder="new-topic">
+                            <button id="btn-join-topic" title="Create (if new) and join this channel/topic to exchange messages over the gossip mesh." class="secondary-btn full-width" style="margin-top: 6px;">Join Topic</button>
                         </div>
                         <ul id="topic-list" class="topic-list">
                             <li class="active" data-topic="bobtorrent-global-gossip"># bobtorrent-global-gossip</li>
@@ -329,8 +329,8 @@
                             <div class="chat-notice">Connected to decentralized libp2p GossipSub control mesh.</div>
                         </div>
                         <div class="chat-input-area">
-                            <input type="text" id="chat-input" placeholder="Type a message to broadcast across the gossip mesh...">
-                            <button id="btn-send-chat" class="primary-btn">Broadcast</button>
+                            <input type="text" id="chat-input" title="Message to broadcast to all peers subscribed to this channel." placeholder="Type a message to broadcast across the gossip mesh...">
+                            <button id="btn-send-chat" title="Broadcast this message to the channel's gossip mesh." class="primary-btn">Broadcast</button>
                         </div>
                     </div>
                 </div>
@@ -354,11 +354,11 @@
 
                         <div class="form-group">
                             <label for="id-pub" title="Public address to share with followers">Public Key (Hex)</label>
-                            <input type="text" id="id-pub" readonly placeholder="No key loaded. Generate or import one.">
+                            <input type="text" id="id-pub" title="Your Ed25519 public key (base64) — your identity/address. Safe to share publicly." readonly placeholder="No key loaded. Generate or import one.">
                         </div>
                         <div class="form-group">
                             <label for="id-priv" title="Private secret key - keep strictly confidential">Private Key (Secret Hex)</label>
-                            <input type="password" id="id-priv" readonly placeholder="No private key loaded.">
+                            <input type="password" id="id-priv" title="Your Ed25519 private key (base64) — signs your blocks and proofs. Keep this secret." readonly placeholder="No private key loaded.">
                         </div>
                         <div class="actions">
                             <button id="btn-generate-key" class="primary-btn" title="Creates a fresh Ed25519 keypair">Generate New Keypair</button>
@@ -376,7 +376,7 @@
 
                         <div class="form-group">
                             <label for="verify-provider">Attestation Provider</label>
-                            <select id="verify-provider">
+                            <select id="verify-provider" title="Attestation provider to verify your identity against.">
                                 <option value="github">GitHub Gist</option>
                                 <option value="orcid">ORCID Biography</option>
                                 <option value="url">Custom Signed URL</option>
@@ -385,15 +385,15 @@
                         </div>
                         <div class="form-group">
                             <label for="verify-identifier">Claim Identifier (Username / ORCID ID)</label>
-                            <input type="text" id="verify-identifier" placeholder="e.g. robertpelloni or 0000-0002-1825-0097">
+                            <input type="text" id="verify-identifier" title="Your handle/identifier on the selected provider (e.g. a GitHub username or ORCID iD)." placeholder="e.g. robertpelloni or 0000-0002-1825-0097">
                         </div>
                         <div class="form-group">
                             <label for="verify-url">Proof URL</label>
-                            <input type="text" id="verify-url" placeholder="https://gist.github.com/... or https://domain.org/proof">
+                            <input type="text" id="verify-url" title="URL of a public proof page/gist that ties your identity to this account." placeholder="https://gist.github.com/... or https://domain.org/proof">
                         </div>
                         <div class="form-group">
                             <label for="verify-account">Associated Bobcoin / Ed25519 Public Key</label>
-                            <input type="text" id="verify-account" placeholder="Optional public key to cross-validate">
+                            <input type="text" id="verify-account" title="Optional: public key to cross-validate against the attestation." placeholder="Optional public key to cross-validate">
                         </div>
                         <button id="btn-verify-attestation" class="primary-btn full-width" title="Executes server-side verifier with SSRF validation">Verify Attestation Now</button>
 
@@ -503,7 +503,7 @@
                     <p class="description">Paste a full block JSON (raw or <code>{"block": {...}}</code> wrapped). The hash must be the SHA-256 of <code>type+account+previous+balance+staked+height+link+payload</code>, balances must match demurrage-adjusted expectations, and a signature (if present) must verify. Rejections return the engine's exact reason — nothing is silently accepted.</p>
                     <div class="form-group">
                         <label for="block-json" title="Complete block object: type, account, previous, balance, staked_balance, height, link, timestamp, hash, signature">Block JSON</label>
-                        <textarea id="block-json" rows="7" style="width:100%;font-family:monospace" placeholder='{"type":"achievement_unlock","account":"...","previous":"...","balance":0,"staked_balance":0,"height":1,"link":"","timestamp":0,"hash":"...","signature":""}'></textarea>
+                        <textarea id="block-json" title="Full signed block JSON to submit to the lattice for consensus (must include previous, balance, hash, signature)." rows="7" style="width:100%;font-family:monospace" placeholder='{"type":"achievement_unlock","account":"...","previous":"...","balance":0,"staked_balance":0,"height":1,"link":"","timestamp":0,"hash":"...","signature":""}'></textarea>
                     </div>
                     <button id="btn-submit-block" class="primary-btn" title="Submit this block to the lattice consensus engine via POST /process">Submit Block to Consensus</button>
                     <div id="block-result" class="result-box hidden"><pre id="block-json-result"></pre></div>
