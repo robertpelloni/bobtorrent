@@ -1,3 +1,9 @@
+## [11.60.84] - 2026-12-08
+### Phase 3 Backend Testing + Validation Gap
+- Negative-path testing of 15 POST backend endpoints (empty + malformed payloads): all reject with 400 + clear messages; zero 500 crashes on malformed JSON. Backend input handling is robust.
+- VALIDATION GAP (P3): `/publish-manifest` accepts an empty `{}` body and publishes a junk manifest (deterministic empty-SHA id `44136fa3...`) while its sibling `/publish` correctly rejects with "Missing fileEntry or identity". Tighten `/publish-manifest` to require a non-empty manifest. Test artifact cleaned up (file + registry row), pre-existing manifest preserved.
+- Route triage: `/balance` 307 + `/reconcile` 404 are NON-bugs (`/balance/<account>` is a param route; `/reconcile` + `/reconcile/apply` live on lattice-go `:4000` per `internal/consensus/server.go`, not supernode `:8002`).
+
 ## [11.60.83] - 2026-12-07
 ### Repo Sanitization + Build/Test Verified
 - Branch audit: every AI-tool feature branch (`jules-*`, `fix-wasm-build-and-lattice-*`, `monorepo-unification-*`, `feat/ui-command-center-and-tray-*`) is `ahead 0` of `master` — already fully merged, nothing to integrate and no history lost. `main` == `master`.
