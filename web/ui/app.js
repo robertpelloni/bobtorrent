@@ -232,17 +232,43 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!res.ok) return;
             const subs = await res.json();
 
-            subsTable.innerHTML = subs.length ? '' : '<tr><td colspan="4">No subscriptions registered.</td></tr>';
-
+            subsTable.replaceChildren();
+            if (!subs.length) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 4;
+                td.textContent = 'No subscriptions registered.';
+                tr.appendChild(td);
+                subsTable.appendChild(tr);
+            }
             subs.forEach(sub => {
                 const tr = document.createElement('tr');
                 const keyStr = typeof sub.publicKey === 'string' ? sub.publicKey : JSON.stringify(sub.publicKey);
-                tr.innerHTML = `
-                    <td class="mono">${keyStr.substring(0, 16)}...</td>
-                    <td>${sub.lastSequence || '1'}</td>
-                    <td><span class="badge success">Tracking</span></td>
-                    <td><button class="secondary-btn small-btn" onclick="alert('Viewing Channel: ${keyStr}')">Inspect</button></td>
-                `;
+
+                const keyTd = document.createElement('td');
+                keyTd.className = 'mono';
+                keyTd.textContent = keyStr.substring(0, 16) + '...';
+                tr.appendChild(keyTd);
+
+                const seqTd = document.createElement('td');
+                seqTd.textContent = String(sub.lastSequence || '1');
+                tr.appendChild(seqTd);
+
+                const statusTd = document.createElement('td');
+                const badge = document.createElement('span');
+                badge.className = 'badge success';
+                badge.textContent = 'Tracking';
+                statusTd.appendChild(badge);
+                tr.appendChild(statusTd);
+
+                const actionTd = document.createElement('td');
+                const btn = document.createElement('button');
+                btn.className = 'secondary-btn small-btn';
+                btn.textContent = 'Inspect';
+                btn.addEventListener('click', () => alert('Viewing Channel: ' + keyStr));
+                actionTd.appendChild(btn);
+                tr.appendChild(actionTd);
+
                 subsTable.appendChild(tr);
             });
         } catch {}
@@ -315,7 +341,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function refreshChatMessages() {
         const container = document.getElementById('chat-messages');
         if (!container) return;
-        container.innerHTML = '';
+        container.replaceChildren();
         const history = chatTopicHistory[activeTopic] || [];
         history.forEach(renderMessage);
     }
@@ -614,19 +640,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const table = document.getElementById('lattice-table')?.querySelector('tbody');
             if (!table || !Array.isArray(blocks)) return;
 
-            table.innerHTML = blocks.length ? '' : '<tr><td colspan="4">No blocks confirmed yet.</td></tr>';
-
+            table.replaceChildren();
+            if (!blocks.length) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 4;
+                td.textContent = 'No blocks confirmed yet.';
+                tr.appendChild(td);
+                table.appendChild(tr);
+            }
             blocks.forEach(b => {
                 const tr = document.createElement('tr');
                 const hash = b.hash || 'unknown';
                 const producer = b.producer || 'Autonomous';
                 const timeStr = b.timestamp ? new Date(b.timestamp).toLocaleTimeString() : 'Recent';
-                tr.innerHTML = `
-                    <td class="mono">${hash.substring(0, 24)}...</td>
-                    <td>#${b.height}</td>
-                    <td class="mono">${producer.substring(0, 16)}...</td>
-                    <td>${timeStr}</td>
-                `;
+                const t1 = document.createElement('td'); t1.className = 'mono'; t1.textContent = hash.substring(0, 24) + '...'; tr.appendChild(t1);
+                const t2 = document.createElement('td'); t2.textContent = '#' + b.height; tr.appendChild(t2);
+                const t3 = document.createElement('td'); t3.className = 'mono'; t3.textContent = producer.substring(0, 16) + '...'; tr.appendChild(t3);
+                const t4 = document.createElement('td'); t4.textContent = timeStr; tr.appendChild(t4);
                 table.appendChild(tr);
             });
         } catch {}
@@ -679,7 +710,16 @@ document.addEventListener('DOMContentLoaded', () => {
         try { const s = await jget('/filecoin/status'); rows.push(['Filecoin Archival Bridge', s.enabled !== false && s.mode !== 'disabled', s.mode || JSON.stringify(s).substring(0, 60)]); } catch { rows.push(['Filecoin Archival Bridge', false, 'unreachable']); }
         try { const c = await jget('/channels/browse'); const first = Array.isArray(c) ? c[0] : null; rows.push(['Public DHT Swarm Channel', !!first, first ? `${first.peers ?? 0} peers · ${first.dhtNodes ?? 0} DHT nodes` : 'none']); } catch { rows.push(['Public DHT Swarm Channel', false, 'unreachable']); }
         try { const v = await jget('/persistence/verify'); rows.push(['Lattice Persistence (SQLite)', !!v.healthy, `${v.blockCount ?? 0} blocks · seq ${v.latestBlockSequence ?? 0} · snapshots ${v.snapshotCount ?? 0} · quick_check ${v.quickCheckResult || '?'}`]); } catch { rows.push(['Lattice Persistence (SQLite)', false, 'lattice unreachable']); }
-        table.innerHTML = rows.map(([n, on, d]) => `<tr><td>${n}</td><td><span class="badge ${on ? 'success' : 'danger'}">${on ? 'ONLINE' : 'OFF'}</span></td><td class="mono">${d}</td></tr>`).join('');
+        table.replaceChildren();
+        rows.forEach(([n, on, d]) => {
+            const tr = document.createElement('tr');
+            const nameTd = document.createElement('td'); nameTd.textContent = String(n); tr.appendChild(nameTd);
+            const statusTd = document.createElement('td');
+            const badge = document.createElement('span'); badge.className = 'badge ' + (on ? 'success' : 'danger'); badge.textContent = on ? 'ONLINE' : 'OFF';
+            statusTd.appendChild(badge); tr.appendChild(statusTd);
+            const detailTd = document.createElement('td'); detailTd.className = 'mono'; detailTd.textContent = String(d); tr.appendChild(detailTd);
+            table.appendChild(tr);
+        });
     }
 
     async function updateEconomy() {
@@ -687,8 +727,23 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const txs = await jget('/transactions'); const table = document.getElementById('transactions-table')?.querySelector('tbody'); if (!table) return;
             const list = Array.isArray(txs) ? txs : (txs.transactions || []);
-            table.innerHTML = list.length ? '' : '<tr><td colspan="4">No economy transactions yet.</td></tr>';
-            list.slice(-10).reverse().forEach(tx => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${tx.type || tx.kind || ''}</td><td>${tx.amount ?? ''}</td><td class="mono">${String(tx.hash || tx.id || '').substring(0, 20)}</td><td>${tx.timestamp ? new Date(tx.timestamp).toLocaleString() : ''}</td>`; table.appendChild(tr); });
+            table.replaceChildren();
+            if (!list.length) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 4;
+                td.textContent = 'No economy transactions yet.';
+                tr.appendChild(td);
+                table.appendChild(tr);
+            }
+            list.slice(-10).reverse().forEach(tx => {
+                const tr = document.createElement('tr');
+                const t1 = document.createElement('td'); t1.textContent = String(tx.type || tx.kind || ''); tr.appendChild(t1);
+                const t2 = document.createElement('td'); t2.textContent = String(tx.amount ?? ''); tr.appendChild(t2);
+                const t3 = document.createElement('td'); t3.className = 'mono'; t3.textContent = String(tx.hash || tx.id || '').substring(0, 20); tr.appendChild(t3);
+                const t4 = document.createElement('td'); t4.textContent = tx.timestamp ? new Date(tx.timestamp).toLocaleString() : ''; tr.appendChild(t4);
+                table.appendChild(tr);
+            });
         } catch {}
     }
 
@@ -733,11 +788,28 @@ document.addEventListener('DOMContentLoaded', () => {
     function fillTable(id, rows, emptyText, cols) {
         const table = document.getElementById(id)?.querySelector('tbody');
         if (!table) return;
-        table.innerHTML = rows.length ? '' : `<tr><td colspan="${cols}">${emptyText}</td></tr>`;
-        rows.forEach(cells => { const tr = document.createElement('tr'); tr.innerHTML = cells; table.appendChild(tr); });
+        table.replaceChildren();
+        if (!rows.length) {
+            const tr = document.createElement('tr');
+            const c = document.createElement('td');
+            c.colSpan = cols;
+            c.textContent = emptyText;
+            tr.appendChild(c);
+            table.appendChild(tr);
+            return;
+        }
+        rows.forEach(cells => {
+            const tr = document.createElement('tr');
+            cells.forEach(c => tr.appendChild(c));
+            table.appendChild(tr);
+        });
     }
+    // Cell builders for fillTable rows. textContent assigns as text (auto-escaped),
+    // so no API/user value ever reaches an HTML sink — closes the stored-XSS surface
+    // where proposal status, swap amount/status, etc. were interpolated into innerHTML raw.
+    const cell = (text, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = String(text ?? ''); return c; };
+    const badgeCell = (text, cls) => { const c = document.createElement('td'); const b = document.createElement('span'); b.className = 'badge ' + (cls || ''); b.textContent = String(text ?? ''); c.appendChild(b); return c; };
     const short = s => String(s || '').length > 18 ? String(s).substring(0, 16) + '…' : String(s || '');
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // Render an explicit "backend offline" note instead of silently showing the
     // empty-state text. A dead/unreachable lattice used to degrade to a blank panel
     // (e.g. "No proposals yet."), which hid the outage entirely — the exact failure
@@ -759,10 +831,10 @@ document.addEventListener('DOMContentLoaded', () => {
         table.appendChild(tr);
     }
     async function updateLatticeState() {
-        try { const d = await jget('/proposals'); const list = d.proposals || []; fillTable('proposals-table', list.map(p => [`<td>${esc(p.title || short(p.id))}</td><td><span class="badge ${p.status === 'passed' ? 'success' : ''}">${p.status}</span></td><td>${Number(p.votesFor || 0).toFixed(1)} / ${Number(p.votesAgainst || 0).toFixed(1)}</td>`]), 'No proposals yet.', 3); } catch { panelOffline('proposals-table', 3); }
-        try { const d = await jget('/nfts'); const list = d.nfts || []; fillTable('nfts-table', list.map(n => [`<td>${esc(n.name || short(n.id))}</td><td class="mono">${esc(short(n.owner))}</td>`]), 'No NFTs minted yet.', 2); } catch { panelOffline('nfts-table', 2); }
-        try { const d = await jget('/swaps'); const list = d.swaps || []; fillTable('swaps-table', list.map(x => [`<td>${x.amount}</td><td><span class="badge ${x.status === 'CLAIMED' ? 'success' : ''}">${x.status}</span></td><td class="mono">${esc(short(x.recipient))}</td>`]), 'No swaps yet.', 3); } catch { panelOffline('swaps-table', 3); }
-        try { const d = await jget('/anchors'); const list = d.anchors || []; fillTable('anchors-table', list.map(a => [`<td class="mono">${esc(short(a.manifestId || a.id))}</td><td>${esc(a.type)}</td>`]), 'No anchored manifests yet.', 2); } catch { panelOffline('anchors-table', 2); }
+        try { const d = await jget('/proposals'); const list = d.proposals || []; fillTable('proposals-table', list.map(p => [cell(p.title || short(p.id)), badgeCell(p.status, p.status === 'passed' ? 'success' : ''), cell(`${Number(p.votesFor || 0).toFixed(1)} / ${Number(p.votesAgainst || 0).toFixed(1)}`)]), 'No proposals yet.', 3); } catch { panelOffline('proposals-table', 3); }
+        try { const d = await jget('/nfts'); const list = d.nfts || []; fillTable('nfts-table', list.map(n => [cell(n.name || short(n.id)), cell(short(n.owner), 'mono')]), 'No NFTs minted yet.', 2); } catch { panelOffline('nfts-table', 2); }
+        try { const d = await jget('/swaps'); const list = d.swaps || []; fillTable('swaps-table', list.map(x => [cell(x.amount), badgeCell(x.status, x.status === 'CLAIMED' ? 'success' : ''), cell(short(x.recipient), 'mono')]), 'No swaps yet.', 3); } catch { panelOffline('swaps-table', 3); }
+        try { const d = await jget('/anchors'); const list = d.anchors || []; fillTable('anchors-table', list.map(a => [cell(short(a.manifestId || a.id), 'mono'), cell(a.type)]), 'No anchored manifests yet.', 2); } catch { panelOffline('anchors-table', 2); }
     }
 
     document.getElementById('btn-submit-block')?.addEventListener('click', async () => {
@@ -797,7 +869,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const d = await jget('/peers');
             const diags = d.diagnostics || [];
-            fillTable('peers-table', diags.map(p => [`<td class="mono">${esc(short(p.peer))}</td><td><span class="badge ${p.health === 'healthy' ? 'success' : 'danger'}">${esc(p.health || 'unknown')}</span></td><td>${esc(p.lastStatus || '—')}</td><td>${p.totalSyncSuccesses || 0}/${p.totalSyncFailures || 0}</td>`]), 'No peers registered. Single-node mode.', 4);
+            fillTable('peers-table', diags.map(p => [cell(short(p.peer), 'mono'), badgeCell(p.health || 'unknown', p.health === 'healthy' ? 'success' : 'danger'), cell(p.lastStatus || '—'), cell(`${p.totalSyncSuccesses || 0}/${p.totalSyncFailures || 0}`)]), 'No peers registered. Single-node mode.', 4);
         } catch {}
     }
     document.getElementById('btn-add-peer')?.addEventListener('click', async () => {
