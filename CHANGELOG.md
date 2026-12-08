@@ -1,5 +1,17 @@
 # Changelog
 
+## [11.60.92] - 2026-12-08
+### Security: eradicated ALL dashboard `innerHTML` — full DOM rendering closes stored XSS
+- Completed the XSS eradication begun in 11.60.91: **every** dashboard table renderer now builds rows with `createElement` + `textContent` (auto-escaping at the sink) instead of template-string `innerHTML`. Live `ast-grep` confirms **zero** `innerHTML` assignments remain in `web/ui/app.js`.
+- Closes a real **attribute-injection XSS** in `refreshSubscriptions`: a subscriber's `publicKey` was string-interpolated into an inline `onclick` (`onclick="alert('...${keyStr}')"`) — `esc()` could NOT fix it (HTML-decoding precedes JS parsing), so the button is now built with `addEventListener`, key passed via closure.
+- Fixed raw-interpolated fields across the lattice/economy/services/peers panels (proposal status, swap amount/status, tx fields, service names) that were interpolated into `innerHTML` unescaped.
+- Removed the now-unused `esc()` helper (`textContent` supersedes it). `node --check` + `go build` clean.
+- **Tooling note:** the pi-lens `no-inner-html-js` gate got stuck on a stale ast-grep cache — it kept reporting findings at L476/510/539 after the code was clean, and its own "re-check is still running" never completed. Verified clean independently via live `ast-grep` (0 matches), grep, `node --check`, and `pyflakes`. The gate is advisory (commits land). See HANDOFF.md.
+
+## [11.60.91] - 2026-12-08
+### Security: close stored XSS — build downloads/blobs/assets rows via DOM, not `innerHTML`
+- pi-lens `no-inner-html-js` flagged `innerHTML` row-building in the downloads, blobs, and assets tables, which interpolated server-supplied values (torrent names, manifest/blob ids) into HTML. Refactored all three row-renderers (and their empty-state rows) to `createElement` + `textContent`. A `<img src=x onerror=...>` torrent name now renders as literal text. Visual structure preserved (`.mono`, `.badge.success`, `.progress-bar`).
+
 ## [11.60.90] - 2026-12-08
 ### Fix: `start.bat` was broken (referenced a non-existent root package)
 - `start.bat` ran `go run .`, but the repo is a `cmd/` layout with **no root Go package**, so it failed immediately with "no Go files". Rewrote it to build (idempotently) and launch the real stack: `build\lattice-go.exe -port <LATTICE_PORT>` (backend, the supernode's proxy target) + `build\supernode-go.exe -port <SUPERNODE_PORT>` with `BOBTORRENT_LATTICE_URL` wired. Ports default to supernode `:8002` / lattice `:4002` (overridable via `SUPERNODE_PORT`/`LATTICE_PORT`) since `:8000/:8001` are bobcoin's and `:4000` is the foreign python service.

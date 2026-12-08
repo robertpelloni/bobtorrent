@@ -171,3 +171,21 @@ Non-obvious findings this stretch (successor models read these first):
 - **QA tooling:** `verification/route_health_canary.py` now probes real lattice routes and respects `BOBTORRENT_LATTICE_URL` — it FAILS if the lattice port answers but serves no lattice routes (the exact :4000-squatting class). Verified both directions.
 - **Running now:** `supernode-go -headless -port 8002` and `cmd/lattice-go -port 4002` (both started detached via PowerShell `Start-Process`; Git-Bash `nohup &` does NOT survive across calls here). Full `go test ./...` green under `CGO_ENABLED=0`.
 - **Still open:** dashboard UI tooltips/consolidation (§1); system-tray lifecycle check (§2, DEPLOY says `-headless` is "what the tray launches"); bobcoin must sign `/submit-proof`; CSRF tokens as defense-in-depth; cross-agent Muse.ai E2E blocked on a public URL for `localhost:8002` + an open Muse.ai tab.
+
+---
+
+## v11.60.91–92 (2026-12-08): dashboard stored-XSS fully eradicated + the stuck pi-lens gate
+
+### What was done
+- **Eradicated ALL `innerHTML` from `web/ui/app.js`.** Every dashboard table renderer now builds rows with `createElement` + `textContent` (auto-escaping at the sink). Live `ast-grep` for `$EL.innerHTML = $VAL` returns **0 matches**; grep shows only a code comment mentioning the word. This closed the stored-XSS surface across the downloads, blobs, assets, subscriptions, lattice-blocks, services, economy, and lattice-panel (`fillTable`) tables.
+- **The most serious find:** `refreshSubscriptions` string-interpolated a subscriber's `publicKey` into an inline `onclick` (`onclick="alert('...${keyStr}')"`) — an **attribute-injection XSS**. `esc()` could NOT fix it (HTML-decoding happens before JS parses the attribute), so the button is now built with `addEventListener` and the key passed via closure. If you ever see inline `onclick`/`onerror` with an interpolated value, that is a live XSS regardless of `esc()`.
+- Also fixed raw-interpolated fields (proposal status, swap amount/status, tx fields, service names) that `fillTable`'s callers passed unescaped. Added `cell()`/`badgeCell()` builders for `fillTable`; removed the now-dead `esc()` helper (`textContent` supersedes it).
+
+### NON-OBVIOUS GOTCHA — the pi-lens gate went stale and lied
+The pi-lens `no-inner-html-js` gate kept reporting the SAME findings at **L476/510/539** across many turns AFTER those lines were cleaned. Its own message admitted: *"3 recorded earlier were not re-checked on its latest write (ast-grep gave no verdict); their re-check is still running."* The async re-check **never completed**, so the gate replayed retired findings indefinitely.
+**Lesson for successors:** when pi-lens repeats identical findings after you've fixed them, DO NOT assume your fix failed and DO NOT chase the gate forever. Independently verify the real state (`ast_grep_search`, `grep`, `node --check`, `pyflakes`, `lens_diagnostics source=session`), and if the code is clean, treat the gate as a stuck cache and proceed. The gate is **advisory** — commits land (there is no pre-commit hook). `lens_diagnostics source=lsp` also timed out (inconclusive); `source=session` is the view that exposed the "re-check still running" staleness.
+
+### State
+- `VERSION` bumped 11.60.90 → 11.60.92; CHANGELOG entries for both XSS fixes added.
+- supernode `:8002` + lattice `:4002` healthy (200). Edge CDP `:9222` was DOWN at this point, so the dual-agent Muse.ai E2E audit remains blocked.
+- bobcoin submodule clean at `eb8e46a5` (matches gitlink; the `m` in `git status` is just untracked build artifacts, no superproject action needed).
