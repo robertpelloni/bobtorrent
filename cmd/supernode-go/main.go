@@ -67,7 +67,7 @@ var (
 	HTTPPort            = 8000
 	nodeWallet          *torrent.Keypair
 	httpClient          = resty.New().SetTimeout(10 * time.Second)
-	latticeURL          = "http://localhost:4000"
+	latticeURL          = latticeURLOrDefault()
 	torrentDataDir      = "./downloads"
 	torrentClient       *anacrolixTorrent.Client
 	uiProgram           *tea.Program
@@ -352,12 +352,28 @@ func realMain() {
 	}
 }
 
+// latticeURLOrDefault returns the lattice backend base URL. Overridable via
+// BOBTORRENT_LATTICE_URL so a node can pair with a lattice listening on a
+// non-default port (e.g. when :4000 is already held by another local service).
+// The default (:4000) matches cmd/lattice-go's default listen port.
+func latticeURLOrDefault() string {
+	if v := strings.TrimSpace(os.Getenv("BOBTORRENT_LATTICE_URL")); v != "" {
+		return strings.TrimRight(v, "/")
+	}
+	return "http://localhost:4000"
+}
+
 func startTrackerServices() {
 	trackerCore := tracker.NewTracker()
 	mux := http.NewServeMux()
 	registerBobcoinProxies(mux)
 
 	mux.HandleFunc("/announce", withCORS(trackerCore.HTTPHandler()))
+	// Serve the SVG favicon at the legacy /favicon.ico path too, so browsers that
+	// auto-request it (and 404 pages lacking the <link rel=icon>) don't log a 404.
+	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, filepath.Join("web/ui", "favicon.svg"))
+	})
 	mux.Handle("/", http.FileServer(http.Dir("web/ui")))
 	mux.HandleFunc("/matchmaking", handleSignalingSocket)
 	mux.HandleFunc("/spora/", withCORS(handleSpora))
