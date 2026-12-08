@@ -61,3 +61,11 @@
 - [x] All 17 consensus transition types + signed blocks on a real persisted chain (27 blocks).
 - [x] Multi-node: bootstrap catch-up, autonomous 30s sync, divergence 409 refusal, snapshot cold boot.
 - [x] Dashboard: complete read/write coverage of supernode + lattice surfaces on one page.
+
+## E2E QA + Operational-Hardening addendum (v11.60.84)
+- [x] Full route inventory (~75 routes) + browser-console CDP sweep (0 JS errors/exceptions) + Phase-3 backend negative-path testing (15 POST endpoints, zero 500 crashes). Reusable driver scaffold in `verification/cdp_*.py`.
+- [x] **Hard runtime dependency codified:** `supernode-go` requires `lattice-go` on `:4000`; without it 14 chain/economy routes return 502 and the lattice WS feed dies. Documented in DEPLOY.md as a loud warning.
+- [ ] **Self-healing process graph:** supernode should detect a missing lattice backend and either auto-spawn `lattice-go` or surface a clear "lattice OFFLINE" banner instead of silently 502-ing 14 routes. Today the failure is only visible in logs.
+- [ ] **Cross-agent QA harness:** the dual-agent (Edge CDP + Muse.ai) audit is blocked on (a) a reusable DOM-driver that can expand/interact with side-chat panels and (b) a publicly-reachable deployment. Build the CDP driver as a first-class `verification/` tool; treat a tunnel/public URL as an ops prerequisite for external-sweep QA.
+- [ ] **Manifest schema validation layer:** `/publish-manifest` accepts empty input (sibling `/publish` correctly rejects). Centralize request-schema validation across publish/ingest/process so every mutating endpoint shares one gate.
+- [ ] `/submit-proof` hardening (owner call): currently mints on `score>=1000` with no cryptographic proof check.
