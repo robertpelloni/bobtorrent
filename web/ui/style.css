@@ -728,3 +728,33 @@ footer {
         border-bottom: 1px solid var(--border-color);
     }
 }
+
+/* ===== Toast notifications (non-blocking; replace modal alert()) =====
+   Stacked bottom-right, auto-dismiss after 4.5s (see toast() in app.js),
+   click to dismiss. The .toast-layer node is created on demand. Content is
+   set with textContent only — no HTML — consistent with the DOM-only rule. */
+.toast-layer {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+    pointer-events: none;
+}
+.toast {
+    background: #1b2836;
+    color: #e6edf3;
+    border: 1px solid #3fb950;
+    border-left-width: 3px;
+    border-radius: 6px;
+    padding: 10px 14px;
+    max-width: 360px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.4;
+    pointer-events: auto;
+}

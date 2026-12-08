@@ -1,3 +1,23 @@
+// Non-blocking toast notification. Replaces window.toast() across the UI so feedback
+// never freezes the page (modal alerts block the main thread and feel dated). Toasts
+// stack bottom-right, auto-dismiss after ~4.5s, dismiss on click, and render with
+// textContent only (no HTML — safe against injection, consistent with the DOM-only rule).
+function toast(message) {
+    let layer = document.getElementById('toast-layer');
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'toast-layer';
+        layer.className = 'toast-layer';
+        document.body.appendChild(layer);
+    }
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = String(message);
+    layer.appendChild(el);
+    el.addEventListener('click', () => el.remove());
+    setTimeout(() => el.remove(), 4500);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     // Nav Tab Switching (Sovereign Modules)
     const tabBtns = document.querySelectorAll('.nav-tab-btn');
@@ -44,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnPublish.disabled = false;
             btnSaveKey.disabled = false;
         } catch (err) {
-            alert('Failed to generate keypair: ' + err.message);
+            toast('Failed to generate keypair: ' + err.message);
         }
     }
 
@@ -77,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const url = document.getElementById('verify-url').value.trim();
             const account = document.getElementById('verify-account').value.trim();
 
-            if (!url) return alert('Proof URL is required.');
+            if (!url) return toast('Proof URL is required.');
 
             btnVerify.textContent = 'Verifying Attestation...';
             btnVerify.disabled = true;
@@ -105,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     verifyBadge.className = 'badge danger';
                 }
             } catch (err) {
-                alert('Verification request failed: ' + err.message);
+                toast('Verification request failed: ' + err.message);
             } finally {
                 btnVerify.textContent = 'Verify Attestation Now';
                 btnVerify.disabled = false;
@@ -123,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnIngest) {
         btnIngest.addEventListener('click', async () => {
             const path = inputPath.value.trim();
-            if (!path) return alert('Please enter a filename relative to data/ingest/');
+            if (!path) return toast('Please enter a filename relative to data/ingest/');
 
             btnIngest.textContent = 'Ingesting...';
             btnIngest.disabled = true;
@@ -149,7 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     btnPublish.disabled = false;
                 }
             } catch (err) {
-                alert('Ingestion error: ' + err.message);
+                toast('Ingestion error: ' + err.message);
             } finally {
                 btnIngest.textContent = 'Ingest File';
                 btnIngest.disabled = false;
@@ -162,8 +182,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnPublish) {
         btnPublish.addEventListener('click', async () => {
-            if (!currentFileEntry) return alert('Please ingest a file first.');
-            if (!currentIdentity) return alert('No cryptographic identity loaded.');
+            if (!currentFileEntry) return toast('Please ingest a file first.');
+            if (!currentIdentity) return toast('No cryptographic identity loaded.');
 
             btnPublish.textContent = 'Broadcasting Manifest...';
             btnPublish.disabled = true;
@@ -190,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Refresh assets index
                 updateAssets();
             } catch (err) {
-                alert('Manifest publish error: ' + err.message);
+                toast('Manifest publish error: ' + err.message);
             } finally {
                 btnPublish.textContent = 'Publish Manifest to Network';
                 btnPublish.disabled = false;
@@ -206,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnSubscribe) {
         btnSubscribe.addEventListener('click', async () => {
             const key = inputSubKey.value.trim();
-            if (!key) return alert('Please enter publisher public key.');
+            if (!key) return toast('Please enter publisher public key.');
 
             try {
                 const res = await fetch('/subscribe', {
@@ -220,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 inputSubKey.value = '';
                 refreshSubscriptions();
             } catch (err) {
-                alert(err.message);
+                toast(err.message);
             }
         });
     }
@@ -265,7 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const btn = document.createElement('button');
                 btn.className = 'secondary-btn small-btn';
                 btn.textContent = 'Inspect';
-                btn.addEventListener('click', () => alert('Viewing Channel: ' + keyStr));
+                btn.addEventListener('click', () => toast('Viewing Channel: ' + keyStr));
                 actionTd.appendChild(btn);
                 tr.appendChild(actionTd);
 
@@ -689,7 +709,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 airdropJson.textContent = JSON.stringify(resultData, null, 2);
                 airdropResult.classList.remove('hidden');
             } catch (err) {
-                alert('Airdrop failed: ' + err.message);
+                toast('Airdrop failed: ' + err.message);
             } finally {
                 btnAirdrop.textContent = 'Request Devnet Airdrop';
                 btnAirdrop.disabled = false;
@@ -750,38 +770,38 @@ document.addEventListener('DOMContentLoaded', () => {
     async function economyAction(kind) {
         const amount = parseFloat(document.getElementById('economy-amount')?.value);
         const reason = document.getElementById('economy-reason')?.value.trim() || '';
-        if (!amount || amount <= 0) return alert('Enter an amount greater than 0.');
-        try { const r = await fetch('/' + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount, reason }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || kind + ' failed'); showBox('economy-result', 'economy-json', d); updateEconomy(); } catch (e) { alert(e.message); }
+        if (!amount || amount <= 0) return toast('Enter an amount greater than 0.');
+        try { const r = await fetch('/' + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount, reason }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || kind + ' failed'); showBox('economy-result', 'economy-json', d); updateEconomy(); } catch (e) { toast(e.message); }
     }
     document.getElementById('btn-mint')?.addEventListener('click', () => economyAction('mint'));
     document.getElementById('btn-burn')?.addEventListener('click', () => economyAction('burn'));
 
     document.getElementById('btn-add-torrent')?.addEventListener('click', async () => {
         const magnet = document.getElementById('magnet-input')?.value.trim();
-        if (!magnet) return alert('Paste a magnet link first.');
-        try { const r = await fetch('/add-torrent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ magnet }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Add failed'); showBox('torrent-action-result', 'torrent-action-json', d); updateStatus(); } catch (e) { alert(e.message); }
+        if (!magnet) return toast('Paste a magnet link first.');
+        try { const r = await fetch('/add-torrent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ magnet }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Add failed'); showBox('torrent-action-result', 'torrent-action-json', d); updateStatus(); } catch (e) { toast(e.message); }
     });
     document.getElementById('btn-remove-torrent')?.addEventListener('click', async () => {
         const infoHash = document.getElementById('magnet-input')?.value.trim();
-        if (!infoHash) return alert('Enter the 40-char InfoHash to remove.');
-        try { const r = await fetch('/remove-torrent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ infoHash }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Remove failed'); showBox('torrent-action-result', 'torrent-action-json', d); updateStatus(); } catch (e) { alert(e.message); }
+        if (!infoHash) return toast('Enter the 40-char InfoHash to remove.');
+        try { const r = await fetch('/remove-torrent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ infoHash }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Remove failed'); showBox('torrent-action-result', 'torrent-action-json', d); updateStatus(); } catch (e) { toast(e.message); }
     });
     document.getElementById('btn-upload-torrent')?.addEventListener('click', async () => {
         const file = document.getElementById('upload-file')?.files?.[0];
-        if (!file) return alert('Choose a file to upload & seed.');
+        if (!file) return toast('Choose a file to upload & seed.');
         const fd = new FormData(); fd.append('file', file);
-        try { const r = await fetch('/upload', { method: 'POST', body: fd }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Upload failed'); showBox('torrent-action-result', 'torrent-action-json', d); updateStatus(); } catch (e) { alert(e.message); }
+        try { const r = await fetch('/upload', { method: 'POST', body: fd }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Upload failed'); showBox('torrent-action-result', 'torrent-action-json', d); updateStatus(); } catch (e) { toast(e.message); }
     });
 
     document.getElementById('btn-spora')?.addEventListener('click', async () => {
         const c = document.getElementById('spora-challenge')?.value.trim();
-        if (!c) return alert('Enter an integer SPoRA challenge.');
-        try { const r = await fetch('/spora/' + encodeURIComponent(c)); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'SPoRA failed'); showBox('operator-result', 'operator-json', d); } catch (e) { alert(e.message); }
+        if (!c) return toast('Enter an integer SPoRA challenge.');
+        try { const r = await fetch('/spora/' + encodeURIComponent(c)); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'SPoRA failed'); showBox('operator-result', 'operator-json', d); } catch (e) { toast(e.message); }
     });
     document.getElementById('btn-fhe')?.addEventListener('click', async () => {
         const cipherText = document.getElementById('fhe-ciphertext')?.value.trim();
-        if (!cipherText) return alert('Enter an FHE ciphertext.');
-        try { const r = await fetch('/fhe-oracle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cipherText }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'FHE oracle failed'); showBox('operator-result', 'operator-json', d); } catch (e) { alert(e.message); }
+        if (!cipherText) return toast('Enter an FHE ciphertext.');
+        try { const r = await fetch('/fhe-oracle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cipherText }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'FHE oracle failed'); showBox('operator-result', 'operator-json', d); } catch (e) { toast(e.message); }
     });
 
     // Lattice state panels (proxied from lattice-go: /proposals /nfts /swaps /anchors)
@@ -839,8 +859,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-submit-block')?.addEventListener('click', async () => {
         const raw = document.getElementById('block-json')?.value.trim();
-        if (!raw) return alert('Paste a block JSON first.');
-        let parsed; try { parsed = JSON.parse(raw); } catch { return alert('Invalid JSON.'); }
+        if (!raw) return toast('Paste a block JSON first.');
+        let parsed; try { parsed = JSON.parse(raw); } catch { return toast('Invalid JSON.'); }
         try {
             const r = await fetch('/process', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(parsed) });
             const text = await r.text();
@@ -848,7 +868,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!r.ok) throw new Error(data.error || text || 'Block rejected');
             showBox('block-result', 'block-json-result', data);
             updateLattice(); updateLatticeState(); updateLatticeAccount();
-        } catch (e) { alert('Consensus rejected: ' + e.message); }
+        } catch (e) { toast('Consensus rejected: ' + e.message); }
     });
 
     async function updateLatticeAccount() {
@@ -881,8 +901,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.getElementById('btn-add-peer')?.addEventListener('click', async () => {
         const addr = document.getElementById('peer-addr')?.value.trim();
-        if (!addr) return alert('Enter a peer lattice URL, e.g. http://127.0.0.1:4002');
-        try { const r = await fetch('/peers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ addr, sync: true }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Add peer failed'); updatePeers(); updateLattice(); } catch (e) { alert(e.message); }
+        if (!addr) return toast('Enter a peer lattice URL, e.g. http://127.0.0.1:4002');
+        try { const r = await fetch('/peers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ addr, sync: true }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Add peer failed'); updatePeers(); updateLattice(); } catch (e) { toast(e.message); }
     });
 
     // Polling intervals
