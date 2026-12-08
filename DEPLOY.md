@@ -1,7 +1,7 @@
 # Deployment Instructions (Omni-Workspace)
 
 ## Current Release
-- **Version**: see `VERSION` file (single source of truth; currently `11.60.53`). The running version is reported by `GET /status` and shown in the dashboard footer.
+- **Version**: see `VERSION` file (single source of truth; currently `11.60.83`). The running version is reported by `GET /status` and shown in the dashboard footer.
 
 ## 1. Build All Go Artifacts
 Windows: `build.bat` — Unix: `./build.sh`. Both build by package path with
@@ -86,6 +86,8 @@ run the supernode on a non-default port through the tray.
 supernode `:8001` and lattice `:4000` / `:4002+`.
 
 The supernode expects the lattice node to be available at `http://localhost:4000`.
+
+> **Hard dependency (verified 2026-12-07, v11.60.83):** if `lattice-go` is not running on `:4000`, the supernode returns `502 Bad Gateway` on **14 chain/economy routes** (`/blocks`, `/nfts`, `/peers`, `/process`, `/persistence/*`, `/swaps`, `/proposals`, `/anchors`, `/market/bids`, `/governance/proposals`, ...) and its live lattice websocket feed dies with `dial tcp [::1]:4000 ... refused`. Always start `lattice-go` before (or alongside) `supernode-go`; with both up, those routes return real chain data and the WS feed stays healthy.
 
 Optional FHE helper configuration:
 - `BOBTORRENT_NODE_BIN=node` to override the Node binary used for the specialized SEAL helper
