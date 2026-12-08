@@ -68,7 +68,7 @@
   - [x] Implement streaming IngestionService.
   - [x] Add asynchronous /api/ingest with progress tracking.
 - [ ] **Global decentralized storage network launch**
-- [ ] **Investigate unreachable `qbittorrent` remote**
+- [x] ~~**Investigate unreachable `qbittorrent` remote**~~ (closed v11.60.83 — the `qbittorrent` submodule was removed; repo is `bobcoin` + `element-web`)
 
 ## Next (v11.60.48 candidates)
 - [x] Add `-port` flag to supernode-go (v11.60.48; tray honors BOBTORRENT_PORT; bobcoin owns :8000/:8001/:4001 - use :8002).
@@ -86,3 +86,4 @@
 - [ ] i2pd SAM (:7656) for I2P; Lotus RPC for Filecoin non-simulated mode.
 - [ ] Edge CDP cross-agent messaging needs a CDP driver tool in-session.
 - [ ] OWNER DECISION: harden /submit-proof (currently mints on score>=1000 with no proof verification) - signed proof, FHE-oracle binding, or remove the mint.
+- [ ] OWNER DECISION: untrack generated build artifacts from `bobcoin` (node_modules binaries, Rust `target/`) and `element-web` (playwright snapshots) submodule history — committed junk. Local worktrees are clean of it, but history still carries it; fixing means commits to those submodule repos. See 11.60.83.

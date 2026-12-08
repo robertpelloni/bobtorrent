@@ -1,3 +1,11 @@
+## [11.60.83] - 2026-12-07
+### Repo Sanitization + Build/Test Verified
+- Branch audit: every AI-tool feature branch (`jules-*`, `fix-wasm-build-and-lattice-*`, `monorepo-unification-*`, `feat/ui-command-center-and-tray-*`) is `ahead 0` of `master` â€” already fully merged, nothing to integrate and no history lost. `main` == `master`.
+- Build + tests verified green under the project standard `CGO_ENABLED=0`: all four binaries (supernode-go, lattice-go, dht-proxy, storage.wasm) link; all 9 Go packages pass.
+- TOOLCHAIN PITFALL (documented): plain `go build`/`go test` (`CGO_ENABLED=1`) fails here with "cgo: cannot parse gcc output ... as ELF/PE object" â€” MinGW GCC 15.2.0 emits object files that Go 1.27.4's cgo parser rejects. `build.bat`/`build.sh` already default `CGO_ENABLED=0` to sidestep this; always use it (or build in WSL) on this box.
+- Submodule worktree dirt (bobcoin 1045 + element-web 5 deleted generated artifacts: node_modules binaries, Rust `target/`, playwright snapshots) is local-only â€” pinned gitlink SHAs unchanged, so fresh clones are unaffected. Left as-is; see TODO owner decision to untrack them from submodule history.
+- Closed the stale `qbittorrent` submodule TODO (that submodule no longer exists); rewrote `SUBMODULE_INVENTORY.md` to the real `bobcoin` + `element-web` layout. Also logs the two post-11.60.82 commits (honest README front door, retire semantic-release workflow).
+
 ## [11.60.82] - 2026-11-17
 ### CI Go Coverage Widened
 - Fork CI Go job ran only `./cmd/... ./internal/... ./pkg/...`; it now runs `go test ./...` so the root `test` package (and any future top-level package) is covered. Local `./...` green.
@@ -88,18 +96,18 @@
 
 ## [11.60.59] - 2026-11-16
 ### JS Gate Restored: Lint 0 + Real Bug Fixed
-- `standard --fix` + manual cleanup: 669 -> 0 findings on owned JS (`index.js server.js lib test`; lint script scoped to match — unscoped standard swept submodules).
+- `standard --fix` + manual cleanup: 669 -> 0 findings on owned JS (`index.js server.js lib test`; lint script scoped to match ï¿½ unscoped standard swept submodules).
 - **Bug fixed**: vendored `server.js` `listen()` referenced out-of-scope `onListening` with WebTransport enabled (ReferenceError). Local completion callback added; regression test `test/server-webtransport.test.js`.
-- Restored vendored tracker modules deleted from this fork (`lib/common.js`, `lib/common-node.js`, `lib/server/{swarm,parse-http,parse-udp}.js`) from upstream — root server.js is importable again.
+- Restored vendored tracker modules deleted from this fork (`lib/common.js`, `lib/common-node.js`, `lib/server/{swarm,parse-http,parse-udp}.js`) from upstream ï¿½ root server.js is importable again.
 - `npm test` (lint + tests) green: **114/114**.
 
 ## [11.60.58] - 2026-11-14
 ### Opt-In Signature Enforcement (lattice-go -require-signatures)
-- `Lattice.RequireSignatures` + `-require-signatures` flag (default OFF — permissive behavior unchanged). Live unsigned blocks rejected ('signature required'), signed accepted; replay of existing history never gated so cold boot cannot brick. Covered by `require_signatures_test.go` + live test on a throwaway chain. Enabling it makes the mandatory-signature policy a deployment choice instead of a code change.
+- `Lattice.RequireSignatures` + `-require-signatures` flag (default OFF ï¿½ permissive behavior unchanged). Live unsigned blocks rejected ('signature required'), signed accepted; replay of existing history never gated so cold boot cannot brick. Covered by `require_signatures_test.go` + live test on a throwaway chain. Enabling it makes the mandatory-signature policy a deployment choice instead of a code change.
 
 ## [11.60.57] - 2026-11-14
 ### Ledger Truncation Fix
-- Dashboard `/lattice` proxy capped at 25 blocks (chain had 27 — newest blocks invisible). Limit raised to 200; verified 27/27 via dashboard at v11.60.57. Found during the v11.60.56 handoff relaunch.
+- Dashboard `/lattice` proxy capped at 25 blocks (chain had 27 ï¿½ newest blocks invisible). Limit raised to 200; verified 27/27 via dashboard at v11.60.57. Found during the v11.60.56 handoff relaunch.
 
 ## [11.60.56] - 2026-11-14
 ### Raw Block Submission in Dashboard
@@ -107,11 +115,11 @@
 
 ## [11.60.55] - 2026-11-14
 ### Lattice Account in Wallet Tab
-- Block Lattice card shows the wallet's on-chain account: balance (demurrage-decayed, tooltip explains the rate), frontier height, staked amount — via proxied `/balance` + `/frontier`. Live-verified: genesis account height 8, balance 971348.
+- Block Lattice card shows the wallet's on-chain account: balance (demurrage-decayed, tooltip explains the rate), frontier height, staked amount ï¿½ via proxied `/balance` + `/frontier`. Live-verified: genesis account height 8, balance 971348.
 
 ## [11.60.54] - 2026-11-14
 ### Lattice Persistence in Services Panel
-- Supernode proxies `/persistence/*`; Services & Network Health gains a Lattice Persistence row (healthy, blockCount, sequence, snapshotCount, quick_check from `/persistence/verify`). Live-verified via :8001 (healthy, 22 blocks, seq 22, snapshots 0). Note: supernode lattice-feed/proxy calls can 502 if fired in the same second lattice starts — warmup race, self-heals.
+- Supernode proxies `/persistence/*`; Services & Network Health gains a Lattice Persistence row (healthy, blockCount, sequence, snapshotCount, quick_check from `/persistence/verify`). Live-verified via :8001 (healthy, 22 blocks, seq 22, snapshots 0). Note: supernode lattice-feed/proxy calls can 502 if fired in the same second lattice starts ï¿½ warmup race, self-heals.
 
 ## [11.60.53] - 2026-11-14
 ### Peer Sync Mesh Panel
@@ -119,7 +127,7 @@
 
 ## [11.60.52] - 2026-11-14
 ### Lattice Multi-Node: Port/Peer Flags + Live Bootstrap Sync
-- lattice-go gains `-port` (default 4000) and `-peers` flags. **Live two-node proof**: fresh node on :4002 bootstrapped from :4000 via `POST /bootstrap` — 21/21 blocks applied in 1 fetched page, latest hash + state hash identical. (:4001 is occupied by bobcoin's go-lattice.exe; left untouched.)
+- lattice-go gains `-port` (default 4000) and `-peers` flags. **Live two-node proof**: fresh node on :4002 bootstrapped from :4000 via `POST /bootstrap` ï¿½ 21/21 blocks applied in 1 fetched page, latest hash + state hash identical. (:4001 is occupied by bobcoin's go-lattice.exe; left untouched.)
 
 ## [11.60.51] - 2026-11-14
 ### Lattice State Panels in Dashboard
@@ -129,11 +137,11 @@
 ## [11.60.50] - 2026-11-14
 ### Real Lattice Ledger (Fabricated Blocks Removed)
 - **`/lattice` no longer fabricates blocks**: it invented 5 synthetic blocks (heights 1024000-i, time-derived hashes) per call. Now proxies lattice-go `GET /blocks?limit=25` and maps hash/account/height/timestamp; empty or unreachable chain returns honest `[]` (dashboard reads 'No blocks confirmed yet'). Covered by `lattice_test.go` (proxy mapping + down-chain emptiness, both failed before the fix).
-- **E2E verified**: lattice-go + supernode `-headless -port 8001` below-normal — lattice WS feed connected, `/lattice` `[]` on empty chain, `/status` v11.60.50.
+- **E2E verified**: lattice-go + supernode `-headless -port 8001` below-normal ï¿½ lattice WS feed connected, `/lattice` `[]` on empty chain, `/status` v11.60.50.
 
 ## [11.60.49] - 2026-11-14
 ### Operator Tools in Command Center
-- **Operator Tools** (Overview > Services & Network Health): SPoRA storage-proof runner (`GET /spora/{n}` — verified live, returns chunkHash), FHE oracle runner (`POST /fhe-oracle` — empty payload correctly 400s), pprof index/goroutine/heap links. Every backend endpoint on the supernode now has a dashboard surface.
+- **Operator Tools** (Overview > Services & Network Health): SPoRA storage-proof runner (`GET /spora/{n}` ï¿½ verified live, returns chunkHash), FHE oracle runner (`POST /fhe-oracle` ï¿½ empty payload correctly 400s), pprof index/goroutine/heap links. Every backend endpoint on the supernode now has a dashboard surface.
 
 ## [11.60.48] - 2026-11-14
 ### Configurable HTTP Port + Lattice Feed Backoff
