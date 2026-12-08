@@ -1,3 +1,11 @@
+# Changelog
+
+## [11.60.90] - 2026-12-08
+### Fix: `start.bat` was broken (referenced a non-existent root package)
+- `start.bat` ran `go run .`, but the repo is a `cmd/` layout with **no root Go package**, so it failed immediately with "no Go files". Rewrote it to build (idempotently) and launch the real stack: `build\lattice-go.exe -port <LATTICE_PORT>` (backend, the supernode's proxy target) + `build\supernode-go.exe -port <SUPERNODE_PORT>` with `BOBTORRENT_LATTICE_URL` wired. Ports default to supernode `:8002` / lattice `:4002` (overridable via `SUPERNODE_PORT`/`LATTICE_PORT`) since `:8000/:8001` are bobcoin's and `:4000` is the foreign python service.
+- **Validated the full build pipeline (`build.bat`)**: all four artifacts build clean (`dht-proxy.exe`, `supernode-go.exe`, `lattice-go.exe`, `storage.wasm` + `wasm_exec.js`); smoke-tested `build\lattice-go.exe -port 4003` serves live lattice data (`/` and `/proposals` -> 200), matching exactly what `start.bat` launches.
+- §2 note: the "system tray" is an external controller that runs `supernode-go -headless` (no in-repo tray code); headless dashboard verified serving on `:8002`.
+
 ## [11.60.89] - 2026-12-08
 ### QA tooling + docs governance
 - **`route_health_canary.py` now validates the *configured* lattice backend** (respects `BOBTORRENT_LATTICE_URL`) and probes real lattice routes (`/proposals /persistence/verify /blocks`) instead of merely checking *something* answers on `/`. It now FAILS when the lattice port is occupied by a foreign service that 404s lattice routes (the exact `:4000`-squatting class that hid the dead panels). Verified both directions: PASS vs real lattice (`:4002`), FAIL vs the Python squatter with a precise diagnostic.
