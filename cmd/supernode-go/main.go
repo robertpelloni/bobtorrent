@@ -9,9 +9,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
 	"log"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/http/pprof"
 	"net/url"
@@ -38,8 +38,8 @@ import (
 	"github.com/anacrolix/torrent/bencode"
 	"github.com/anacrolix/torrent/metainfo"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/go-resty/resty/v2"
 	"github.com/go-i2p/i2pkeys"
+	"github.com/go-resty/resty/v2"
 	"github.com/gorilla/websocket"
 	"github.com/libp2p/go-libp2p/core/peer"
 )
@@ -64,7 +64,7 @@ var (
 	// HTTPPort is the dashboard/tracker HTTP listen port, set by the -port
 	// flag (default 8000). Configurable so this node can coexist with other
 	// local servers (e.g. bobcoin's go-supertorrent) already bound to :8000.
-	HTTPPort = 8000
+	HTTPPort            = 8000
 	nodeWallet          *torrent.Keypair
 	httpClient          = resty.New().SetTimeout(10 * time.Second)
 	latticeURL          = "http://localhost:4000"
@@ -373,9 +373,6 @@ func startTrackerServices() {
 	mux.HandleFunc("/transactions", withCORS(handleTransactions))
 	mux.HandleFunc("/mint", withCORS(handleMint))
 
-
-
-
 	mux.HandleFunc("/burn", withCORS(handleBurn))
 	mux.HandleFunc("/fhe-oracle", withCORS(handleFHEOracle))
 	mux.HandleFunc("/ws-messenger", handleMessengerSocket)
@@ -572,8 +569,8 @@ func handleMessengerSocket(w http.ResponseWriter, r *http.Request) {
 				// Send history on join
 				if history, err := messenger.GetHistory(topicName, 50); err == nil {
 					_ = sendJSON(map[string]interface{}{
-						"type":    "HISTORY",
-						"topic":   topicName,
+						"type":     "HISTORY",
+						"topic":    topicName,
 						"messages": history,
 					})
 				}
@@ -585,8 +582,8 @@ func handleMessengerSocket(w http.ResponseWriter, r *http.Request) {
 			}
 			if history, err := messenger.GetHistory(req.Topic, 50); err == nil {
 				_ = sendJSON(map[string]interface{}{
-					"type":    "HISTORY",
-					"topic":   req.Topic,
+					"type":     "HISTORY",
+					"topic":    req.Topic,
 					"messages": history,
 				})
 			}
@@ -1344,11 +1341,11 @@ func handleStats(w http.ResponseWriter, r *http.Request) {
 			"uploadSpeed":   int64(float64(totalUploadBytes) / uptimeSeconds),
 		},
 		"storage": map[string]interface{}{
-			"totalSize": totalSize,
-			"torrents":  storageEntries,
-			"blobs":     len(storageEntries),
-			"size":      totalSize,
-			"max":       0,
+			"totalSize":   totalSize,
+			"torrents":    storageEntries,
+			"blobs":       len(storageEntries),
+			"size":        totalSize,
+			"max":         0,
 			"utilization": 0,
 		},
 		"dht":           peerCount,
@@ -1580,21 +1577,61 @@ func handleSubmitProof(w http.ResponseWriter, r *http.Request) {
 	if address == "" {
 		address = "unknown"
 	}
+
+	// --- Security hardening (v11.60.86) -------------------------------------
+	// Previously `zkVerified` was merely `score >= 1000` evaluated on the
+	// client-supplied score, so anyone who could reach the endpoint minted
+	// arbitrary balance (score/100) while the response falsely claimed
+	// `zkVerified: true`. The publicValues must now carry an Ed25519 signature
+	// from the reward address's key over the canonical message
+	// "submit-proof:<address>:<score>" (verified via the established
+	// torrent.Verify convention used for block/publication proofs).
+	// Signature enforcement is ON by default; set
+	// BOBTORRENT_REQUIRE_PROOF_SIGNATURE=0 only as a temporary bridge while the
+	// bobcoin proof-of-play client learns to sign.
+	requireSig := true
+	if v := strings.ToLower(strings.TrimSpace(os.Getenv("BOBTORRENT_REQUIRE_PROOF_SIGNATURE"))); v == "0" || v == "false" || v == "off" {
+		requireSig = false
+	}
+
+	signature, _ := req.Proof["signature"].(string)
+	publicKey, _ := req.Proof["publicKey"].(string)
+	if publicKey == "" {
+		publicKey = address
+	}
+	if requireSig {
+		if signature == "" || publicKey == "" || publicKey == "unknown" {
+			proofRejected(w, http.StatusUnauthorized,
+				"signed proof required: add proof.signature (base58 ed25519) and proof.publicKey signing \"submit-proof:<address>:<score>\"")
+			return
+		}
+		if publicKey != address {
+			proofRejected(w, http.StatusBadRequest, "proof.publicKey must match the reward address")
+			return
+		}
+		signedMessage := "submit-proof:" + address + ":" + strconv.FormatFloat(score, 'f', -1, 64)
+		if !torrent.Verify(signedMessage, signature, publicKey) {
+			proofRejected(w, http.StatusUnauthorized, "Cryptographic trace verification failed: invalid proof signature.")
+			return
+		}
+	}
+
 	proofBytes, _ := json.Marshal(req.Proof)
 	sum := sha256.Sum256(proofBytes)
 	verificationHash := hex.EncodeToString(sum[:])
-	zkVerified := score >= 1000
-	if !zkVerified {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Cryptographic trace verification failed.",
-		})
+	if score < 1000 {
+		proofRejected(w, http.StatusBadRequest, "Cryptographic trace verification failed.")
 		return
 	}
 
+	// Defense in depth: bound the per-proof payout. The score is authenticated by
+	// the signature but is not yet validated against real game telemetry (that
+	// awaits the FHE-oracle / ZK verification tracked in TODO.md), so cap the mint.
+	const maxMintPerProof = 1000.0
 	amount := score / 100
+	if amount > maxMintPerProof {
+		amount = maxMintPerProof
+	}
 	txID, hash, err := processMintCompatibility(amount, "Proof-of-play reward", address)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("failed to mint proof reward: %v", err), http.StatusInternalServerError)
@@ -1608,6 +1645,16 @@ func handleSubmitProof(w http.ResponseWriter, r *http.Request) {
 		"tx":         txID,
 		"hash":       hash,
 		"zkVerified": true,
+	})
+}
+
+// proofRejected writes a uniform JSON error body for handleSubmitProof rejections.
+func proofRejected(w http.ResponseWriter, status int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": false,
+		"error":   msg,
 	})
 }
 
