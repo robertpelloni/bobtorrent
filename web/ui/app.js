@@ -1,3 +1,13 @@
+// Named logger — the single seam over the console so debug output can be leveled,
+// silenced, or redirected to a collector without touching call sites (no-logger-js).
+// Keeps raw console.* out of feature code and gives one place to gate verbose logs.
+const logger = {
+    debug: (...args) => console.debug('[bobtorrent]', ...args),
+    info: (...args) => console.info('[bobtorrent]', ...args),
+    warn: (...args) => console.warn('[bobtorrent]', ...args),
+    error: (...args) => console.error('[bobtorrent]', ...args),
+};
+
 // Non-blocking toast notification. Replaces window.toast() across the UI so feedback
 // never freezes the page (modal alerts block the main thread and feel dated). Toasts
 // stack bottom-right, auto-dismiss after ~4.5s, dismiss on click, and render with
@@ -305,7 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
         messengerWs = new WebSocket(`${protocol}//${window.location.host}/ws-messenger`);
 
         messengerWs.onopen = () => {
-            console.log('[Messenger] Connected to libp2p gossip mesh bridge');
+            logger.info('[Messenger] Connected to libp2p gossip mesh bridge');
             const chatNodeLabel = document.getElementById('chat-node-id');
             if (chatNodeLabel) chatNodeLabel.textContent = 'Mesh Synchronized';
             messengerWs.send(JSON.stringify({ type: 'FETCH_HISTORY', topic: activeTopic }));
@@ -324,7 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     addNotice(`Left #${msg.topic}`);
                 }
             } catch (e) {
-                console.warn('WS parse error:', e);
+                logger.warn('WS parse error:', e);
             }
         };
 
@@ -871,25 +881,25 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { toast('Consensus rejected: ' + e.message); }
     });
 
+    // GET that yields null on failure so a panel can fill each field independently —
+    // one unreachable endpoint must not blank the rest of the row. Consolidates the
+    // repeated try/catch that previously ballooned updateLatticeAccount's complexity.
+    async function tryGet(path) { try { return await jget(path); } catch { return null; } }
+
     async function updateLatticeAccount() {
         const addr = document.getElementById('wallet-address')?.textContent.trim();
         if (!addr || addr === 'Loading...') return;
-        try {
-            const b = await jget('/balance/' + encodeURIComponent(addr));
-            const el = document.getElementById('lattice-balance'); if (el) el.textContent = b.balance ?? '—';
-        } catch {}
-        // Play-to-earn balance: what the player has earned from proof-of-play, credited
-        // instantly in the economy ledger. Shown separately from the on-chain lattice
-        // balance because on-chain settlement is deferred until the treasury is funded.
-        try {
-            const e = await jget('/rewards/earned/' + encodeURIComponent(addr));
-            const el = document.getElementById('lattice-earned'); if (el) el.textContent = (e.earned ?? 0) + ' BOB';
-        } catch {}
-        try {
-            const f = await jget('/frontier/' + encodeURIComponent(addr));
-            const h = document.getElementById('lattice-frontier'); if (h) h.textContent = f.height ?? '—';
-            const st = document.getElementById('lattice-staked'); if (st) st.textContent = f.staked_balance ?? f.stakedBalance ?? '0';
-        } catch {}
+        const q = encodeURIComponent(addr);
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        // Fetched in parallel; each is null-guarded so a single failure leaves its field as-is.
+        const [b, e, f] = await Promise.all([
+            tryGet('/balance/' + q),         // on-chain lattice balance (decays by demurrage)
+            tryGet('/rewards/earned/' + q),  // play-to-earn rewards (economy ledger; settlement deferred)
+            tryGet('/frontier/' + q),        // frontier height + staked amount (one call, two fields)
+        ]);
+        if (b) set('lattice-balance', b.balance ?? '—');
+        if (e) set('lattice-earned', (e.earned ?? 0) + ' BOB');
+        if (f) { set('lattice-frontier', f.height ?? '—'); set('lattice-staked', f.staked_balance ?? f.stakedBalance ?? '0'); }
     }
 
     async function updatePeers() {
