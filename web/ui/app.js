@@ -858,6 +858,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const b = await jget('/balance/' + encodeURIComponent(addr));
             const el = document.getElementById('lattice-balance'); if (el) el.textContent = b.balance ?? '—';
         } catch {}
+        // Play-to-earn balance: what the player has earned from proof-of-play, credited
+        // instantly in the economy ledger. Shown separately from the on-chain lattice
+        // balance because on-chain settlement is deferred until the treasury is funded.
+        try {
+            const e = await jget('/rewards/earned/' + encodeURIComponent(addr));
+            const el = document.getElementById('lattice-earned'); if (el) el.textContent = (e.earned ?? 0) + ' BOB';
+        } catch {}
         try {
             const f = await jget('/frontier/' + encodeURIComponent(addr));
             const h = document.getElementById('lattice-frontier'); if (h) h.textContent = f.height ?? '—';
