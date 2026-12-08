@@ -1,3 +1,10 @@
+## [11.60.89] - 2026-12-08
+### QA tooling + docs governance
+- **`route_health_canary.py` now validates the *configured* lattice backend** (respects `BOBTORRENT_LATTICE_URL`) and probes real lattice routes (`/proposals /persistence/verify /blocks`) instead of merely checking *something* answers on `/`. It now FAILS when the lattice port is occupied by a foreign service that 404s lattice routes (the exact `:4000`-squatting class that hid the dead panels). Verified both directions: PASS vs real lattice (`:4002`), FAIL vs the Python squatter with a precise diagnostic.
+- **`DEPLOY.md`:** de-hardcoded the version (single source of truth = `VERSION` file), documented `BOBTORRENT_LATTICE_URL` + the `:4000` port-conflict gotcha.
+- **`HANDOFF.md`:** recorded the session's non-obvious findings (silent-`catch{}` degradation lesson, the lattice-port root cause, security fixes, what's running) for successor models.
+- Full `go test ./...` green under `CGO_ENABLED=0`.
+
 ## [11.60.88] - 2026-12-08
 ### Fix: dashboard Lattice State panels wired live + favicon + configurable lattice URL
 - **Root cause of the dead Lattice State panels:** the supernode's reverse proxy (`registerBobcoinProxies`) and the dashboard wiring were already correct, but `latticeURL` was hardcoded to `:4000` and **`:4000` is occupied by an unrelated `python.exe` Windows service** (not the Go lattice). So every proxied lattice route (`/proposals /nfts /swaps /anchors /blocks /peers /persistence/verify`) 404'd and the panels rendered empty (silently — `catch{}`, which is why earlier browser audits showed "0 JS errors").

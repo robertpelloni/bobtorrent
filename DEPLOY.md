@@ -1,7 +1,7 @@
 # Deployment Instructions (Omni-Workspace)
 
 ## Current Release
-- **Version**: see `VERSION` file (single source of truth; currently `11.60.83`). The running version is reported by `GET /status` and shown in the dashboard footer.
+- **Version**: see the `VERSION` file (single source of truth — never hardcode the number elsewhere; keep `CHANGELOG.md` in sync). The running version is reported by `GET /status` and shown in the dashboard footer.
 
 ## 1. Build All Go Artifacts
 Windows: `build.bat` — Unix: `./build.sh`. Both build by package path with
@@ -31,6 +31,16 @@ own port AND its own `BOBTORRENT_LATTICE_DB`). `-peers` registers lattice
 peers for the autonomous 30s background sync loop. On-demand catch-up:
 `POST /bootstrap {"peer":"http://127.0.0.1:4000"}`. Divergence is refused
 (`/reconcile/apply` returns 409) — never auto-merged.
+
+> **Port-conflict gotcha (hit 2026-12-08):** the supernode and `lattice-go` both
+> default to `:4000`. If another service already holds `:4000` (on this box an
+> unrelated `python.exe` does), `lattice-go` cannot bind it and the supernode's
+> reverse proxy would forward to that foreign service, which 404s every lattice
+> route — so the dashboard's Lattice State panels silently render empty. Run
+> `lattice-go` on a free port (`-port 4002`) and point the supernode at it via
+> `BOBTORRENT_LATTICE_URL` (see §3). Confirm the backend is the real lattice with
+> `python verification/route_health_canary.py` (it now fails if the lattice port
+> answers but serves no lattice routes).
 
 Persistence:
 - default SQLite path: `data/lattice/lattice.db`
@@ -65,7 +75,8 @@ Provides:
 ./build/supernode-go [-headless] [-port 8002]
 ```
 - `-headless`: full service set + dashboard, no TUI (this is what the tray launches).
-- `-port`: HTTP dashboard/tracker port. The flag default remains `8000` for upstream compatibility, but **on this machine :8000 is owned by bobcoin's go-supertorrent (and :8001 by go-casino), so run bobtorrent with `-port 8002`** or the HTTP service will fail to bind (the TUI itself still works). Verified live: `supernode-go -port 8002` in TUI mode serves `/status` (11.60.81) and the dashboard on :8002, and `supernode-go -headless -port 8002` behaves identically for HTTP.
+- `-port`: HTTP dashboard/tracker port. The flag default remains `8000` for upstream compatibility, but **on this machine :8000 is owned by bobcoin's go-supertorrent (and :8001 by go-casino), so run bobtorrent with `-port 8002`** or the HTTP service will fail to bind (the TUI itself still works). Verified live: `supernode-go -port 8002` in TUI mode serves `/status` and the dashboard on :8002, and `supernode-go -headless -port 8002` behaves identically for HTTP.
+- `BOBTORRENT_LATTICE_URL`: lattice backend base URL (default `http://localhost:4000`). Set this when the lattice runs on a non-default port, e.g. `BOBTORRENT_LATTICE_URL=http://localhost:4002`. The supernode's chain/economy routes and its reverse proxy (`/proposals /nfts /swaps /anchors /blocks /peers /persistence/* /frontier/ /balance/ /market/bids`) all forward here, so pointing it at the wrong service makes the dashboard's Lattice State panels render empty (they fail silently client-side).
 Default services:
 - HTTP tracker / dashboard / stats on `:<port>` (default `:8000`)
 - UDP tracker on `:6881`
