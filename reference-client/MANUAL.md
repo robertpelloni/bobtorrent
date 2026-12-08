@@ -127,6 +127,11 @@ The **Wallet** tab manages Bobcoin earnings from hosting content (Supernode feat
 *   **Balance**: Confirmed and Pending earnings.
 *   **Address**: Your payout address.
 *   **Transactions**: History of payments and rewards.
+*   **Play-to-Earn Earned**: The total BOB you've earned from **proof-of-play** downloads — the "get paid to download" reward. Each accepted proof credits a reward instantly in the economy ledger, and this balance reflects them (live from `/rewards/earned/<address>`). On-chain (lattice) settlement is deferred until the treasury is funded (see `ROADMAP.md` → "Economic model").
+
+**Earning BOB (play-to-earn):** download content, then submit a **signed** proof-of-play to the supernode:
+1. Sign `submit-proof:<your-address>:<score>` with your Ed25519 identity key (the bundled `cmd/proof_e2e` tool does this automatically and is the fastest way to try the loop).
+2. `POST` the signature to `/submit-proof`. A valid, unique, sufficiently-scored proof earns a BOB reward, credited immediately and shown in **Play-to-Earn Earned**.
 
 ### 8. Remote Management
 
