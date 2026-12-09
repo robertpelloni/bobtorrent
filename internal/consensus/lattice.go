@@ -951,6 +951,14 @@ func (l *Lattice) processBlockLockedDetailed(b *torrent.Block, persist bool) (bo
 		prevBalance = l.ApplyDemurrage(frontier.Balance, frontier.Timestamp, b.Timestamp)
 	}
 
+	// Global invariant: no account balance may ever go negative, regardless of block type.
+	// Handlers re-check their own specifics, but one guard here closes gaps like
+	// processInitiateSwap, which computes lockAmount = prevBalance - b.Balance and would
+	// otherwise accept a negative b.Balance — over-locking past the sender's real balance
+	// and letting the recipient claim value that never existed (silent inflation).
+	if b.Balance < 0 {
+		return false, fmt.Errorf("balance cannot go negative (got %d)", b.Balance)
+	}
 	switch b.Type {
 	case "open":
 		if err := l.processOpen(b); err != nil {
