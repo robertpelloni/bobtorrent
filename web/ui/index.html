@@ -328,14 +328,19 @@
                     <div class="chat-main">
                         <div class="chat-header">
                             <div class="current-topic">Active: <span id="active-topic-name"># bobtorrent-global-gossip</span></div>
+                            <div class="chat-search" title="Telegram-parity message search: filter the current thread by keyword.">
+                                <input type="text" id="chat-search-input" placeholder="Search messages…" aria-label="Search messages">
+                            </div>
                             <div class="peer-id-label">Node: <span id="chat-node-id">Connecting...</span></div>
                         </div>
                         <div id="chat-messages" class="chat-messages">
                             <div class="chat-notice">Connected to decentralized libp2p GossipSub control mesh.</div>
                         </div>
                         <div class="chat-input-area">
+                            <button type="button" id="btn-emoji" class="icon-btn" title="Open the emoji picker to insert an emoji into your message." aria-label="Insert emoji">😊</button>
                             <input type="text" id="chat-input" title="Message to broadcast to all peers subscribed to this channel." placeholder="Type a message to broadcast across the gossip mesh...">
                             <button id="btn-send-chat" title="Broadcast this message to the channel's gossip mesh." class="primary-btn">Broadcast</button>
+                            <div id="emoji-picker" class="emoji-picker" hidden aria-label="Emoji picker"></div>
                         </div>
                     </div>
                 </div>

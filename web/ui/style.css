@@ -802,3 +802,93 @@ body[data-ui-mode="standard"] [data-feature-mode="advanced"] {
     color: #0b0f19;
     background: #38bdf8;
 }
+
+/* ═══ MESSENGER PARITY (Telegram/Element) — standard-mode features ═══ */
+
+/* Message search (filters the current thread by keyword) */
+.chat-search {
+    flex: 0 1 220px;
+    display: flex;
+    justify-content: center;
+}
+.chat-search input {
+    width: 100%;
+    padding: 5px 10px;
+    font-size: 0.82rem;
+    color: #e2e8f0;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 999px;
+    outline: none;
+}
+.chat-search input:focus {
+    border-color: #38bdf8;
+}
+
+/* Emoji toggle + popover picker (inserts into the composer) */
+.icon-btn {
+    padding: 6px 10px;
+    font-size: 1.05rem;
+    line-height: 1;
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.icon-btn:hover {
+    background: rgba(51, 65, 85, 0.95);
+}
+.chat-input-area {
+    position: relative;
+}
+.emoji-picker {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 8px;
+    padding: 8px;
+    width: 248px;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 2px;
+    background: #0f172a;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    z-index: 30;
+}
+.emoji-picker button {
+    padding: 4px;
+    font-size: 1.15rem;
+    line-height: 1;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.emoji-picker button:hover {
+    background: rgba(56, 189, 248, 0.2);
+}
+
+/* Delivery receipts + timestamp on message bubbles (✓ sent / ✓✓ delivered) */
+.msg-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    margin-top: 3px;
+    font-size: 0.68rem;
+    color: #7c8797;
+}
+.msg-meta .receipt {
+    color: #38bdf8;
+    letter-spacing: -2px;
+    font-weight: 700;
+}
+.msg-meta .receipt.read {
+    color: #22d3ee;
+}
+.chat-message.hidden-by-search {
+    display: none;
+}

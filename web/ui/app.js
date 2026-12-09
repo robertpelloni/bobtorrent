@@ -76,6 +76,43 @@ document.addEventListener('DOMContentLoaded', () => {
     try { savedMode = localStorage.getItem('bobtorrent-ui-mode') || 'standard'; } catch (e) { /* ignore */ }
     setUIMode(savedMode);
 
+    // ── Messenger parity: message search + emoji picker (standard-mode) ────
+    // Search filters the live thread client-side; the emoji picker inserts into the
+    // composer. Both are real, working controls (no dead buttons).
+    const chatSearch = document.getElementById('chat-search-input');
+    if (chatSearch) {
+        chatSearch.addEventListener('input', () => {
+            const q = chatSearch.value.trim().toLowerCase();
+            document.querySelectorAll('#chat-messages .chat-message').forEach(m => {
+                const match = !q || m.textContent.toLowerCase().includes(q);
+                m.classList.toggle('hidden-by-search', !match);
+            });
+        });
+    }
+    const emojiBtn = document.getElementById('btn-emoji');
+    const emojiPicker = document.getElementById('emoji-picker');
+    const chatInputEl = document.getElementById('chat-input');
+    if (emojiBtn && emojiPicker) {
+        const EMOJI = ['😀', '😂', '😍', '👍', '👏', '🔥', '🎉', '😎', '🤔', '😢', '🙏', '💯', '✅', '⚡', '🚀', '🌍', '💬', '❤️', '😊', '🙌', '🤝', '💡', '⭐', '🛠️'];
+        EMOJI.forEach(e => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = e;
+            b.title = 'Insert ' + e;
+            b.addEventListener('click', () => {
+                if (chatInputEl) { chatInputEl.value += e; chatInputEl.focus(); }
+                emojiPicker.hidden = true;
+            });
+            emojiPicker.appendChild(b);
+        });
+        emojiBtn.addEventListener('click', () => { emojiPicker.hidden = !emojiPicker.hidden; });
+        document.addEventListener('click', (ev) => {
+            if (!emojiPicker.hidden && !emojiPicker.contains(ev.target) && ev.target !== emojiBtn) {
+                emojiPicker.hidden = true;
+            }
+        });
+    }
+
     // Identity Management
     const btnGenKey = document.getElementById('btn-generate-key');
     const btnQuickGenKey = document.getElementById('btn-quick-gen-key');
@@ -423,6 +460,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
         div.appendChild(sender);
         div.appendChild(text);
+
+        // Parity meta row: a timestamp on every bubble plus a delivery receipt (✓) on
+        // outgoing messages, matching Telegram/Element. Full ✓✓ read-receipts need
+        // mesh-level acknowledgement (tracked as a parity gap in PARITY_AUDIT.md), so
+        // we show only the sent-state we can honestly verify.
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        const time = document.createElement('span');
+        time.className = 'time';
+        const ts = msg.timestamp ? new Date(msg.timestamp) : new Date();
+        time.textContent = ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        meta.appendChild(time);
+        if (msg.from === nodePeerId || msg.from === 'You') {
+            const receipt = document.createElement('span');
+            receipt.className = 'receipt';
+            receipt.textContent = '✓';
+            receipt.title = 'Sent to the mesh';
+            meta.appendChild(receipt);
+        }
+        div.appendChild(meta);
+
         container.appendChild(div);
         container.scrollTop = container.scrollHeight;
     }
