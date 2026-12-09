@@ -47,6 +47,35 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // ── Parity-first mode switch ───────────────────────────────────────────
+    // standard = competitor-parity baseline (only the familiar surface);
+    // advanced = reveal every capability competing products lack (publishing,
+    // identity/attestation, lattice ledger). Advanced surfaces are tagged
+    // data-feature-mode="advanced" and hidden by default so the baseline stays
+    // uncluttered — the toggle changes visibility only, never deletes features.
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    function setUIMode(mode) {
+        const m = (mode === 'advanced') ? 'advanced' : 'standard';
+        document.body.dataset.uiMode = m;
+        modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+        try { localStorage.setItem('bobtorrent-ui-mode', m); } catch (e) { /* storage blocked; session-only */ }
+        // If the active section is an advanced one and we just hid it, fall back to the
+        // standard Overview panel so the user is never left staring at a blank screen.
+        const activeSection = document.querySelector('.console-section.active');
+        if (m === 'standard' && activeSection && activeSection.dataset.featureMode === 'advanced') {
+            tabBtns.forEach(b => b.classList.remove('active'));
+            sections.forEach(s => s.classList.remove('active'));
+            const overviewBtn = document.querySelector('.nav-tab-btn[data-target="section-overview"]');
+            const overview = document.getElementById('section-overview');
+            if (overviewBtn) overviewBtn.classList.add('active');
+            if (overview) overview.classList.add('active');
+        }
+    }
+    modeBtns.forEach(btn => btn.addEventListener('click', () => setUIMode(btn.dataset.mode)));
+    let savedMode = 'standard';
+    try { savedMode = localStorage.getItem('bobtorrent-ui-mode') || 'standard'; } catch (e) { /* ignore */ }
+    setUIMode(savedMode);
+
     // Identity Management
     const btnGenKey = document.getElementById('btn-generate-key');
     const btnQuickGenKey = document.getElementById('btn-quick-gen-key');

@@ -758,3 +758,47 @@ footer {
     line-height: 1.4;
     pointer-events: auto;
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   PARITY-FIRST PROGRESSIVE DISCLOSURE
+   standard (default) = competitor-parity baseline: only the familiar
+   surface (transfers, status, chat) that matches competing products.
+   advanced = reveal every capability we have that competitors do NOT:
+   decentralized publishing, identity/attestation, and the Bobcoin
+   lattice ledger. Nothing is deleted or regressed — the switch only
+   toggles visibility, so the baseline stays uncluttered while every
+   unique feature remains one click away.
+   ═══════════════════════════════════════════════════════════════════ */
+body[data-ui-mode="standard"] [data-feature-mode="advanced"] {
+    display: none !important;
+}
+
+.ui-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    margin-left: 12px;
+    align-self: center;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.55);
+}
+.mode-btn {
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #94a3b8;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+.mode-btn:hover {
+    color: #e2e8f0;
+}
+.mode-btn.active {
+    color: #0b0f19;
+    background: #38bdf8;
+}

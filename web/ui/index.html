@@ -8,7 +8,7 @@
     <link rel="shortcut icon" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-ui-mode="standard">
     <div class="app-container">
         <!-- Top Sovereign Banner & System Controls -->
         <header>
@@ -36,20 +36,25 @@
                     <span class="value" id="dash-subs">0</span>
                 </div>
             </div>
+            <!-- Parity-first mode switch: standard = competitor-parity baseline; advanced = reveal every unique capability. -->
+            <div class="ui-mode-toggle" role="group" aria-label="Interface mode">
+                <button type="button" id="mode-standard" class="mode-btn" data-mode="standard" title="Standard view — only the familiar, competitor-parity interface (transfers, status, chat). Everything we can do that they can is here.">Standard</button>
+                <button type="button" id="mode-advanced" class="mode-btn" data-mode="advanced" title="Advanced view — reveals every capability beyond competing products: decentralized publishing, identity/attestation, and the Bobcoin lattice ledger.">Advanced</button>
+            </div>
         </header>
 
         <!-- Quick Jump Navigation -->
         <nav class="tabs-nav">
-            <button class="nav-tab-btn active" data-target="section-overview" title="High-value node status, storage metrics, and active data transfers">Overview & Transfers</button>
-            <button class="nav-tab-btn" data-target="section-publish" title="Asset ingestion, manifest signing, and decentralized publishing studio">Publishing & Assets</button>
-            <button class="nav-tab-btn" data-target="section-mesh" title="Real-time libp2p GossipSub messaging and channel communications">Decentralized Mesh Chat</button>
-            <button class="nav-tab-btn" data-target="section-identity" title="Ed25519 identity keypairs and cryptographic attestation verification">Identity & Attestation</button>
-            <button class="nav-tab-btn" data-target="section-lattice" title="Bobcoin Solana wallet, Devnet faucet, and live block lattice ledger">Wallet & Lattice Ledger</button>
+            <button class="nav-tab-btn active" data-target="section-overview" data-feature-mode="standard" title="High-value node status, storage metrics, and active data transfers">Overview & Transfers</button>
+            <button class="nav-tab-btn" data-target="section-publish" data-feature-mode="advanced" title="Asset ingestion, manifest signing, and decentralized publishing studio">Publishing & Assets</button>
+            <button class="nav-tab-btn" data-target="section-mesh" data-feature-mode="standard" title="Real-time libp2p GossipSub messaging and channel communications">Decentralized Mesh Chat</button>
+            <button class="nav-tab-btn" data-target="section-identity" data-feature-mode="advanced" title="Ed25519 identity keypairs and cryptographic attestation verification">Identity & Attestation</button>
+            <button class="nav-tab-btn" data-target="section-lattice" data-feature-mode="advanced" title="Bobcoin Solana wallet, Devnet faucet, and live block lattice ledger">Wallet & Lattice Ledger</button>
         </nav>
 
         <main class="console-body">
             <!-- SECTION 1: HIGH-VALUE OVERVIEW & STORAGE/TRANSFERS -->
-            <section id="section-overview" class="console-section active">
+            <section id="section-overview" data-feature-mode="standard" class="console-section active">
                 <div class="section-title-bar">
                     <h2><span class="icon">📊</span> Sovereign Operations & Live Transfers</h2>
                     <span class="tooltip-badge" title="Real-time telemetry of node memory, disk utilization, active torrent swarms, and encrypted 1MB chunk blobs">Live Telemetry</span>
@@ -186,7 +191,7 @@
             </section>
 
             <!-- SECTION 2: PUBLISHING & ASSET REGISTRY -->
-            <section id="section-publish" class="console-section">
+            <section id="section-publish" data-feature-mode="advanced" class="console-section">
                 <div class="section-title-bar">
                     <h2><span class="icon">🚀</span> Publishing Studio & Durable Asset Registry</h2>
                     <span class="tooltip-badge" title="Ingest large media or game files, generate detached cryptographic keys, and publish manifests to DHT/Lattice">Production Pipeline</span>
@@ -295,7 +300,7 @@
             </section>
 
             <!-- SECTION 3: DECENTRALIZED MESH CHAT & MOBILE MESSENGER -->
-            <section id="section-mesh" class="console-section">
+            <section id="section-mesh" data-feature-mode="standard" class="console-section">
                 <div class="section-title-bar">
                     <h2><span class="icon">💬</span> Decentralized libp2p GossipSub Mesh & Mega-Messenger</h2>
                     <div style="display: flex; gap: 8px; align-items: center;">
@@ -337,7 +342,7 @@
             </section>
 
             <!-- SECTION 4: IDENTITY & ATTESTATION -->
-            <section id="section-identity" class="console-section">
+            <section id="section-identity" data-feature-mode="advanced" class="console-section">
                 <div class="section-title-bar">
                     <h2><span class="icon">🛡️</span> Cryptographic Identity & External Attestation</h2>
                     <span class="tooltip-badge" title="Ed25519 signing keys and anti-sybil decentralized proof verification">Sovereign Proofs</span>
@@ -409,7 +414,7 @@
             </section>
 
             <!-- SECTION 5: WALLET & LATTICE LEDGER -->
-            <section id="section-lattice" class="console-section">
+            <section id="section-lattice" data-feature-mode="advanced" class="console-section">
                 <div class="section-title-bar">
                     <h2><span class="icon">🪙</span> Bobcoin Wallet & Block Lattice Ledger</h2>
                     <span class="tooltip-badge" title="Solana Devnet wallet and asynchronous block lattice state machine">Lattice Engine</span>
