@@ -130,6 +130,21 @@ Found and fixed five real bugs via deep code audit (all committed, build + conse
 - [x] **Non-binding storage bids** (`processAcceptBid`) — bidder could self-accept and reclaim the bounty. Acceptor must now differ from creator.
 - [x] **Stored-XSS via `sender_id`** (`web/ui/mobile_preview.html`) — peer `sender_id` interpolated into `innerHTML`. Converted to DOM-only. The web UI is now uniformly `textContent`/`createElement`/`append` (verified: zero unsafe `innerHTML`, `document.write`, `eval`, `location` assignment, `javascript:`, or unescaped Go `template.HTML`).
 
+## Parity-first UI initiative (2026-12-09) — see `docs/PARITY_AUDIT.md`
+Parity-first progressive disclosure is scaffolded (`standard`/`advanced` modes). The competitive
+element audit maps Telegram / Matrix-Element / qBittorrent-WebUI elements to ours with a
+parity-vs-advanced tag. Next, build the **standard-mode parity gaps** (all `standard`, shown by
+default) so the baseline is a zero-friction clone of competing products:
+- [ ] Delivery / read receipts (Telegram parity)
+- [ ] Emoji + attachments in the composer
+- [ ] Message search
+- [ ] Group / channel admin (roles, ban, mute)
+- [ ] Torrent start / pause / resume (qBittorrent parity)
+- [ ] Torrent search / filter + categories / tags
+- [ ] Multi-variation layouts (Telegram vs Element style) to converge on the most intuitive arrangement
+Advanced features (identity, Tor transport, BOB payments, storage market, proof-of-play, lattice
+ledger, consensus, governance, publishing, attestation) stay preserved but hidden behind the switch.
+
 ## Open decision (owner sign-off needed — do NOT flip unilaterally)
 - [ ] **Economic model (B/C) — see `docs/MONETARY_DESIGN.md`** for the full A/B/C comparison (funded treasury vs mint-on-earn coinbase vs pre-funded pool) and implementation sketch. Recommendation: **B (mint-on-earn coinbase)**. Blocks full on-chain settlement of earned rewards.
 - [ ] **Signature-mandatory policy** (see `internal/consensus/require_signatures_test.go`) — `RequireSignatures` is opt-in (default **false**, *deliberate* for backward compat), so unsigned blocks with a spoofed `Account` are accepted → account impersonation. Operators can close it with `-require-signatures`. Flipping the default to secure-by-default is a backward-compat-vs-security decision awaiting the owner (documented at `newEmptyLattice`).
