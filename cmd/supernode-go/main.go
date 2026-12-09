@@ -1734,7 +1734,12 @@ func handleSubmitProof(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if hash == "" {
-		hash = verificationHash[:32]
+		// Bounds-safe truncation: verificationHash is external and may be shorter than 32,
+		// so a bare [:32] would panic here (same class as the lattice short() fix).
+		hash = verificationHash
+		if len(hash) > 32 {
+			hash = hash[:32]
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"success":    true,

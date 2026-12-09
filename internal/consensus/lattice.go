@@ -265,6 +265,18 @@ type StakeInfo struct {
 
 // NewLattice creates an empty Lattice with all maps initialized and the
 // state hash set to 64 zero characters (genesis state).
+// short truncates s to at most n chars for compact error/log display WITHOUT panicking
+// when s is shorter than n. A fixed s[:n] slice would panic on a short string, and these
+// call sites render attacker-controlled block fields (Hash, Account, Link, ids) — so a
+// crafted block with a short field would crash the node in the error path (DoS) instead
+// of returning a clean error. Every truncation of untrusted input must go through here.
+func short(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n]
+}
+
 func NewLattice() *Lattice {
 	return newEmptyLattice(nil)
 }
@@ -899,10 +911,10 @@ func (l *Lattice) processBlockLockedDetailed(b *torrent.Block, persist bool) (bo
 	// public key to ensure the block was authored by the account owner.
 	if b.Signature != "" {
 		if !torrent.Verify(b.Hash, b.Signature, b.Account) {
-			return false, fmt.Errorf("invalid signature for block %s", b.Hash[:16])
+			return false, fmt.Errorf("invalid signature for block %s", short(b.Hash, 16))
 		}
 	} else if l.RequireSignatures && persist {
-		return false, fmt.Errorf("signature required for block %s (node runs with -require-signatures)", b.Hash[:16])
+		return false, fmt.Errorf("signature required for block %s (node runs with -require-signatures)", short(b.Hash, 16))
 	}
 
 	// ── 3. Chain Integrity ──
@@ -910,7 +922,7 @@ func (l *Lattice) processBlockLockedDetailed(b *torrent.Block, persist bool) (bo
 
 	if b.Type == "open" {
 		if frontier != nil {
-			return false, fmt.Errorf("account %s already open", b.Account[:16])
+			return false, fmt.Errorf("account %s already open", short(b.Account, 16))
 		}
 		if b.Previous != nil {
 			return false, fmt.Errorf("open block must have nil previous")
@@ -923,10 +935,10 @@ func (l *Lattice) processBlockLockedDetailed(b *torrent.Block, persist bool) (bo
 			if len(b.Account) < 16 {
 				return false, fmt.Errorf("account %s not open", b.Account)
 			}
-			return false, fmt.Errorf("account %s not open", b.Account[:16])
+			return false, fmt.Errorf("account %s not open", short(b.Account, 16))
 		}
 		if b.Previous == nil || *b.Previous != frontier.Hash {
-			return false, fmt.Errorf("invalid previous hash: expected %s", frontier.Hash[:16])
+			return false, fmt.Errorf("invalid previous hash: expected %s", short(frontier.Hash, 16))
 		}
 		if b.Height != frontier.Height+1 {
 			return false, fmt.Errorf("invalid height: expected %d, got %d", frontier.Height+1, b.Height)
@@ -1121,7 +1133,7 @@ func (l *Lattice) processReceive(b *torrent.Block, prevBalance int64) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("pending transaction %s not found", b.Link[:16])
+	return fmt.Errorf("pending transaction %s not found", short(b.Link, 16))
 }
 
 // processMarketBid handles storage market bid creation. The bidder burns
@@ -1155,7 +1167,7 @@ func (l *Lattice) processMarketBid(b *torrent.Block, prevBalance int64) error {
 func (l *Lattice) processAcceptBid(b *torrent.Block, prevBalance int64) error {
 	bid := l.marketBids[b.Link]
 	if bid == nil {
-		return fmt.Errorf("bid %s not found", b.Link[:16])
+		return fmt.Errorf("bid %s not found", short(b.Link, 16))
 	}
 	if bid.Status != "OPEN" {
 		return fmt.Errorf("bid already %s", bid.Status)
@@ -1215,10 +1227,10 @@ func (l *Lattice) processVote(b *torrent.Block, prevBalance int64) error {
 	proposalID := b.Link
 	proposal := l.proposals[proposalID]
 	if proposal == nil {
-		return fmt.Errorf("proposal %s not found", proposalID[:16])
+		return fmt.Errorf("proposal %s not found", short(proposalID, 16))
 	}
 	if proposal.Status != "active" {
-		return fmt.Errorf("proposal %s is %s", proposalID[:16], proposal.Status)
+		return fmt.Errorf("proposal %s is %s", short(proposalID, 16), proposal.Status)
 	}
 	if b.Timestamp > proposal.EndTime {
 		proposal.Status = "failed" // Auto-close expired proposals
@@ -1227,7 +1239,7 @@ func (l *Lattice) processVote(b *torrent.Block, prevBalance int64) error {
 
 	// Check for double voting
 	if _, voted := l.votes[proposalID][b.Account]; voted {
-		return fmt.Errorf("account already voted on proposal %s", proposalID[:16])
+		return fmt.Errorf("account already voted on proposal %s", short(proposalID, 16))
 	}
 
 	// Calculate quadratic voting power
@@ -1302,10 +1314,10 @@ func (l *Lattice) processTransferNFT(b *torrent.Block, prevBalance int64) error 
 	nftID := b.Link
 	nft := l.nfts[nftID]
 	if nft == nil {
-		return fmt.Errorf("NFT %s not found", nftID[:16])
+		return fmt.Errorf("NFT %s not found", short(nftID, 16))
 	}
 	if nft.Owner != b.Account {
-		return fmt.Errorf("only the owner can transfer NFT %s", nftID[:16])
+		return fmt.Errorf("only the owner can transfer NFT %s", short(nftID, 16))
 	}
 
 	fee := int64(NFTTransferFee)
@@ -1443,7 +1455,7 @@ func (l *Lattice) processClaimSwap(b *torrent.Block, prevBalance int64) error {
 	swapID := b.Link
 	swap := l.swaps[swapID]
 	if swap == nil {
-		return fmt.Errorf("swap %s not found", swapID[:16])
+		return fmt.Errorf("swap %s not found", short(swapID, 16))
 	}
 	if swap.Status != "LOCKED" {
 		return fmt.Errorf("swap already %s", swap.Status)
@@ -1485,7 +1497,7 @@ func (l *Lattice) processRefundSwap(b *torrent.Block, prevBalance int64) error {
 	swapID := b.Link
 	swap := l.swaps[swapID]
 	if swap == nil {
-		return fmt.Errorf("swap %s not found", swapID[:16])
+		return fmt.Errorf("swap %s not found", short(swapID, 16))
 	}
 	if swap.Status != "LOCKED" {
 		return fmt.Errorf("swap already %s", swap.Status)
