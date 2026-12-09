@@ -348,6 +348,12 @@ func newEmptyLattice(store *LatticeStore) *Lattice {
 		peers:      make(map[string]bool),
 		blockOrder: make([]string, 0),
 		store:      store,
+		// RequireSignatures stays false here by default (opt-in) — see the note in
+		// require_signatures_test.go: the permissive default is preserved for backward
+		// compatibility with unsigned blocks. This is a deliberate trade-off, NOT an
+		// oversight: the security cost is account impersonation via unsigned blocks
+		// (see TODO.md 'Signature-mandatory policy'), which the operator can close by
+		// running with -require-signatures. Flipping this default is an owner decision.
 	}
 }
 
