@@ -119,3 +119,16 @@ Not fixed unilaterally: a half-fix could break the demo's economy flow or the in
 `cmd/proof_e2e` is committed as the regression tool that proves the flow works once fixed.
 
 **RESOLUTION (11.60.92):** Fixed the reward-vanishing bug in `processMintCompatibility` — it no longer returns `insufficient bankroll` (which discarded the reward *before* recording it). Now the reward is **always credited** in the economy ledger (the canonical play-to-earn record), with on-chain lattice settlement as **best-effort** (attempted when `nodeWallet` has balance, deferred with a log when it doesn't). Verified live via `cmd/proof_e2e`: `POST /submit-proof` → **HTTP 200 `success:true, zkVerified:true`** (was HTTP 500). The play-to-earn loop now works end-to-end. The **remaining** work is *full on-chain settlement* (a real spendable on-chain balance), which is the A/B/C economic-model decision in ROADMAP — the reward is credited in the ledger regardless.
+
+---
+
+## Session security fixes (v11.60.93, 2026-12-09) — code-audit haul
+Found and fixed five real bugs via deep code audit (all committed, build + consensus tests green):
+- [x] **Stored-XSS refresh gap** (`web/ui/app.js`) — wallet editor showed stale data after save; refetch effect never re-fired. Fixed with a manual `refresh()`.
+- [x] **Slice-panic DoS** (`internal/consensus/lattice.go` + `cmd/supernode-go`) — ~15 `X[:16]`/`[:32]` truncations panicked on attacker-controlled short fields (crash in the error path). Fixed with bounds-safe `consensus.short()`.
+- [x] **HTLC over-lock inflation** (`processBlockLockedDetailed`/`processInitiateSwap`) — negative `b.Balance` over-locked past real funds. Added a global negative-balance invariant.
+- [x] **Non-binding storage bids** (`processAcceptBid`) — bidder could self-accept and reclaim the bounty. Acceptor must now differ from creator.
+- [x] **Stored-XSS via `sender_id`** (`web/ui/mobile_preview.html`) — peer `sender_id` interpolated into `innerHTML`. Converted to DOM-only. The web UI is now uniformly `textContent`/`createElement`/`append` (verified: zero unsafe `innerHTML`, `document.write`, `eval`, `location` assignment, `javascript:`, or unescaped Go `template.HTML`).
+
+## Open decision (owner sign-off needed — do NOT flip unilaterally)
+- [ ] **Signature-mandatory policy** (see `internal/consensus/require_signatures_test.go`) — `RequireSignatures` is opt-in (default **false**, *deliberate* for backward compat), so unsigned blocks with a spoofed `Account` are accepted → account impersonation. Operators can close it with `-require-signatures`. Flipping the default to secure-by-default is a backward-compat-vs-security decision awaiting the owner (documented at `newEmptyLattice`).
