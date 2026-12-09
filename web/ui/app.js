@@ -766,7 +766,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 tr.appendChild(td);
                 table.appendChild(tr);
             }
-            list.slice(-10).reverse().forEach(tx => {
+            // toReversed() (not .reverse()) keeps the render purely non-mutating — .reverse()
+            // would mutate its receiver in place. slice(-10) already copies, but toReversed()
+            // states the intent and satisfies no-array-reverse-mutation.
+            list.slice(-10).toReversed().forEach(tx => {
                 const tr = document.createElement('tr');
                 const t1 = document.createElement('td'); t1.textContent = String(tx.type || tx.kind || ''); tr.appendChild(t1);
                 const t2 = document.createElement('td'); t2.textContent = String(tx.amount ?? ''); tr.appendChild(t2);
