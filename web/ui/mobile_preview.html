@@ -231,11 +231,17 @@
 
       const metaDiv = document.createElement('div');
       metaDiv.className = 'meta';
-      metaDiv.innerHTML = `<span>${sender || (isOutgoing ? 'Me' : 'Peer')}</span><span>${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>`;
+      // DOM-only: `sender` is attacker-controlled (a peer's sender_id from the WebSocket
+      // bridge). Interpolating it into innerHTML was stored-XSS. Build the two spans with
+      // textContent instead — same hardening as the main dashboard's app.js.
+      const senderSpan = document.createElement('span');
+      senderSpan.textContent = sender || (isOutgoing ? 'Me' : 'Peer');
+      const timeSpan = document.createElement('span');
+      timeSpan.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      metaDiv.append(senderSpan, timeSpan);
 
-      bubble.appendChild(textDiv);
-      bubble.appendChild(metaDiv);
-      messagesArea.appendChild(bubble);
+      bubble.append(textDiv, metaDiv);
+      messagesArea.append(bubble);
       messagesArea.scrollTop = messagesArea.scrollHeight;
     }
 
