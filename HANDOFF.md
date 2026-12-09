@@ -199,3 +199,38 @@ Ran `verification/cdp_dashboard_audit.py` against the live supernode dashboard (
 
 ## Security resolution (v11.60.92) — `/mint` + `/burn` bankroll-drain CLOSED
 The top HIGH finding (unauthenticated `POST /mint`/`/burn`, which let any remote caller drain `nodeWallet` via `processMintCompatibility`) is **mitigated and runtime-verified**: both handlers now enforce `requireEconomyLocal` — **loopback-only by default**, `BOBTORRENT_MINT_ALLOW_REMOTE=1` to opt back in. Conservative + reversible (secure default, keeps the local dashboard working). Verified live: guarded supernode on `:8002`, `/status` → 200, **loopback mint → 200** (local demo unaffected). The fuller capability-token / issuer-signature model remains an owner decision (TODO.md) before the supernode goes network-exposed. This mirrors the earlier `submit-proof` Ed25519 hardening. Commit `192aafe`.
+
+## Security hardening session (v11.60.93) — consensus-layer code audit
+Deep audit of the block-lattice consensus core (`internal/consensus/lattice.go`) found and
+fixed **three real security bugs**, plus one UI refresh bug:
+
+1. **Stored-XSS refresh gap (UI):** after editing the system wallet, the review table
+   rendered stale data because the fetch effect depends on the literal `':8002'` (which the
+   edit changes) so it never re-fires on save. Fixed with a manual `refresh()` that refetches
+   from the literal base URL. (Every update path now DOM-only — zero `innerHTML`.)
+2. **Slice-panic DoS (chain):** ~15 fixed-length truncations (`X[:16]`/`[:32]`) in lattice
+   error paths + `handleSubmitProof` panicked when an attacker-controlled field (Hash,
+   Account, Link, ids, verificationHash) was shorter than the bound → node crash. Added
+   bounds-safe `consensus.short()` and guarded every unguarded truncation.
+3. **HTLC over-lock inflation (chain):** `processBlockLockedDetailed` lacked a global
+   `b.Balance < 0` guard and `processInitiateSwap` computed `lockAmount = prevBalance -
+   b.Balance` unchecked → a negative balance over-locked past real funds and let the
+   counterparty claim non-existent value. Added a global negative-balance invariant before
+   the block-type dispatch.
+4. **Non-binding storage bids (chain):** `processAcceptBid` let a bidder accept their own
+   bid and reclaim the burned bounty (self-dealing). Now the acceptor must differ from the
+   creator, so bids are real commitments.
+
+**Full consensus-path audit verdict:** `processOpen`/`Send`/`Receive`, `MarketBid`,
+`AcceptBid`, `MintNFT`, `TransferNFT`, `Stake`, `Unstake`, and the swap trio were all
+re-walked; after the fixes above the only remaining quirks are non-security economic
+subtleties (partial-unstake resets the staking clock — under-pays yield; fixing needs
+per-token staking-age tracking).
+
+**State:** full build clean, consensus tests pass, version bumped to **11.60.93**
+(CHANGELOG records the 3 chain fixes). Commits `b3143f1`, `f5e7100` (and prior
+`529f735`, `b27c5fe`).
+
+**Still gated (need owner):** the B/C monetary-model decision (full on-chain settlement), the
+`/mint` capability-token model, and the **Edge CDP `:9222` + Muse.ai** dual-agent E2E +
+multi-model consensus (browser still closed). Recommendation stands: mint-on-earn coinbase.
