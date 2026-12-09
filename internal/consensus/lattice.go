@@ -1180,6 +1180,12 @@ func (l *Lattice) processAcceptBid(b *torrent.Block, prevBalance int64) error {
 	if bid.Status != "OPEN" {
 		return fmt.Errorf("bid already %s", bid.Status)
 	}
+	// A bid is a commitment to pay a third party for storage. Without this guard a bidder
+	// could accept their own bid and reclaim the burned bounty, making the bid non-binding
+	// (self-dealing). Require the acceptor to be someone other than the creator.
+	if b.Account == bid.Creator {
+		return fmt.Errorf("cannot accept your own bid")
+	}
 
 	expectedBalance := prevBalance + bid.Amount
 	if b.Balance != expectedBalance {
