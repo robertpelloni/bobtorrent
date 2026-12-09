@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
             inputPub.value = data.publicKey;
             inputPriv.value = data.secretKey;
 
-            pubStatus.textContent = `Active (${data.publicKey.substring(0, 8)}...)`;
+            pubStatus.textContent = `Active (${data.publicKey.slice(0, 8)}...)`;
             pubStatus.className = 'status-pill success';
 
             btnPublish.disabled = false;
@@ -88,7 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `identity-${currentIdentity.publicKey.substring(0, 8)}.json`;
+            a.download = `identity-${currentIdentity.publicKey.slice(0, 8)}.json`;
             a.click();
             URL.revokeObjectURL(url);
         });
@@ -277,7 +277,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const keyTd = document.createElement('td');
                 keyTd.className = 'mono';
-                keyTd.textContent = keyStr.substring(0, 16) + '...';
+                keyTd.textContent = keyStr.slice(0, 16) + '...';
                 tr.appendChild(keyTd);
 
                 const seqTd = document.createElement('td');
@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const sender = document.createElement('div');
         sender.className = 'sender';
         const senderStr = String(msg.from || 'Anonymous');
-        sender.textContent = senderStr.length > 16 ? senderStr.substring(0, 14) + '...' : senderStr;
+        sender.textContent = senderStr.length > 16 ? senderStr.slice(0, 14) + '...' : senderStr;
 
         const text = document.createElement('div');
         text.className = 'text';
@@ -511,7 +511,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (walletAddr) walletAddr.textContent = data.address;
                 nodePeerId = data.address;
                 const chatNodeLabel = document.getElementById('chat-node-id');
-                if (chatNodeLabel) chatNodeLabel.textContent = data.address.substring(0, 12) + '...';
+                if (chatNodeLabel) chatNodeLabel.textContent = data.address.slice(0, 12) + '...';
             }
 
             // Populate Downloads
@@ -602,7 +602,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const bTime = b.timestamp || b.addedAt ? new Date(b.timestamp || b.addedAt).toLocaleString() : 'Now';
                     const idTd = document.createElement('td');
                     idTd.className = 'mono';
-                    idTd.textContent = bId.length > 36 ? bId.substring(0, 34) + '...' : bId;
+                    idTd.textContent = bId.length > 36 ? bId.slice(0, 34) + '...' : bId;
                     tr.appendChild(idTd);
                     const sizeTd = document.createElement('td');
                     sizeTd.textContent = bSize;
@@ -643,7 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const chunks = a.chunks || a.chunkCount || 1;
                 const idTd = document.createElement('td');
                 idTd.className = 'mono';
-                idTd.textContent = id.substring(0, 20) + '...';
+                idTd.textContent = id.slice(0, 20) + '...';
                 tr.appendChild(idTd);
                 const nameTd = document.createElement('td');
                 const strong = document.createElement('strong');
@@ -684,9 +684,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const hash = b.hash || 'unknown';
                 const producer = b.producer || 'Autonomous';
                 const timeStr = b.timestamp ? new Date(b.timestamp).toLocaleTimeString() : 'Recent';
-                const t1 = document.createElement('td'); t1.className = 'mono'; t1.textContent = hash.substring(0, 24) + '...'; tr.appendChild(t1);
+                const t1 = document.createElement('td'); t1.className = 'mono'; t1.textContent = hash.slice(0, 24) + '...'; tr.appendChild(t1);
                 const t2 = document.createElement('td'); t2.textContent = '#' + b.height; tr.appendChild(t2);
-                const t3 = document.createElement('td'); t3.className = 'mono'; t3.textContent = producer.substring(0, 16) + '...'; tr.appendChild(t3);
+                const t3 = document.createElement('td'); t3.className = 'mono'; t3.textContent = producer.slice(0, 16) + '...'; tr.appendChild(t3);
                 const t4 = document.createElement('td'); t4.textContent = timeStr; tr.appendChild(t4);
                 table.appendChild(tr);
             });
@@ -737,7 +737,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const rows = [];
         try { const s = await jget('/status'); rows.push(['Supernode (HTTP :8000)', s.status === 'online', `v${s.version || '?'} · ${s.service || ''}`]); const fv = document.getElementById('footer-version'); if (fv && s.version) fv.textContent = s.version; } catch { rows.push(['Supernode (HTTP :8000)', false, 'unreachable']); }
         try { const s = await jget('/status/i2p'); rows.push(['I2P Anonymous Datagrams', !!s.enabled, s.status || '']); } catch { rows.push(['I2P Anonymous Datagrams', false, 'unreachable']); }
-        try { const s = await jget('/filecoin/status'); rows.push(['Filecoin Archival Bridge', s.enabled !== false && s.mode !== 'disabled', s.mode || JSON.stringify(s).substring(0, 60)]); } catch { rows.push(['Filecoin Archival Bridge', false, 'unreachable']); }
+        try { const s = await jget('/filecoin/status'); rows.push(['Filecoin Archival Bridge', s.enabled !== false && s.mode !== 'disabled', s.mode || JSON.stringify(s).slice(0, 60)]); } catch { rows.push(['Filecoin Archival Bridge', false, 'unreachable']); }
         try { const c = await jget('/channels/browse'); const first = Array.isArray(c) ? c[0] : null; rows.push(['Public DHT Swarm Channel', !!first, first ? `${first.peers ?? 0} peers · ${first.dhtNodes ?? 0} DHT nodes` : 'none']); } catch { rows.push(['Public DHT Swarm Channel', false, 'unreachable']); }
         try { const v = await jget('/persistence/verify'); rows.push(['Lattice Persistence (SQLite)', !!v.healthy, `${v.blockCount ?? 0} blocks · seq ${v.latestBlockSequence ?? 0} · snapshots ${v.snapshotCount ?? 0} · quick_check ${v.quickCheckResult || '?'}`]); } catch { rows.push(['Lattice Persistence (SQLite)', false, 'lattice unreachable']); }
         table.replaceChildren();
@@ -770,7 +770,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const tr = document.createElement('tr');
                 const t1 = document.createElement('td'); t1.textContent = String(tx.type || tx.kind || ''); tr.appendChild(t1);
                 const t2 = document.createElement('td'); t2.textContent = String(tx.amount ?? ''); tr.appendChild(t2);
-                const t3 = document.createElement('td'); t3.className = 'mono'; t3.textContent = String(tx.hash || tx.id || '').substring(0, 20); tr.appendChild(t3);
+                const t3 = document.createElement('td'); t3.className = 'mono'; t3.textContent = String(tx.hash || tx.id || '').slice(0, 20); tr.appendChild(t3);
                 const t4 = document.createElement('td'); t4.textContent = tx.timestamp ? new Date(tx.timestamp).toLocaleString() : ''; tr.appendChild(t4);
                 table.appendChild(tr);
             });
@@ -839,7 +839,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // where proposal status, swap amount/status, etc. were interpolated into innerHTML raw.
     const cell = (text, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = String(text ?? ''); return c; };
     const badgeCell = (text, cls) => { const c = document.createElement('td'); const b = document.createElement('span'); b.className = 'badge ' + (cls || ''); b.textContent = String(text ?? ''); c.appendChild(b); return c; };
-    const short = s => String(s || '').length > 18 ? String(s).substring(0, 16) + '…' : String(s || '');
+    const short = s => String(s || '').length > 18 ? String(s).slice(0, 16) + '…' : String(s || '');
     // Render an explicit "backend offline" note instead of silently showing the
     // empty-state text. A dead/unreachable lattice used to degrade to a blank panel
     // (e.g. "No proposals yet."), which hid the outage entirely — the exact failure
