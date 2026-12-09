@@ -102,6 +102,9 @@
                         <div class="table-search" title="qBittorrent-parity list filter: narrows the download list by name or infohash.">
                             <input type="text" id="torrent-search-input" placeholder="Filter torrents…" aria-label="Filter torrents">
                         </div>
+                        <select id="torrent-category-filter" class="category-filter" title="Filter the download list by category tag." aria-label="Filter by category">
+                            <option value="">All categories</option>
+                        </select>
                         <span class="badge" title="Displays current torrent downloads and piece reconstruction progress">Live Feeds</span>
                     </div>
                     <div class="table-container">
@@ -113,10 +116,11 @@
                                     <th title="Current swarm state (Seeding, Downloading, Queued)">Status</th>
                                     <th title="Peer connections actively trading pieces">Peers</th>
                                     <th title="Total byte length of content">Payload Size</th>
+                                    <th title="qBittorrent-parity category tag to organize and filter your torrents">Category</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr><td colspan="5">No active downloads.</td></tr>
+                                <tr><td colspan="6">No active downloads.</td></tr>
                             </tbody>
                         </table>
                     </div>

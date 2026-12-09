@@ -31,12 +31,47 @@ function toast(message) {
 // qBittorrent-parity torrent list filter: narrows the downloads table by name/infohash.
 // Top-level so both the render path (updateDownloadsTable, which is nested) and the live
 // input handler can reach it regardless of nesting scope. DOM-only, XSS-safe.
+// qBittorrent-parity categories: assign a category tag per torrent (keyed by infoHash/name)
+// and filter the list by it. Persisted in localStorage so organization survives reloads (per
+// browser; server-side sync is a future enhancement). A preset set keeps the assign control a
+// real, working control without inventing an open-ended category manager.
+const TORRENT_CATEGORIES = ['General', 'Media', 'Software', 'Documents', 'Other'];
+function loadTorrentCategories() {
+    try { return JSON.parse(localStorage.getItem('bobtorrent-torrent-categories') || '{}'); } catch (e) { return {}; }
+}
+function saveTorrentCategory(key, category) {
+    const cats = loadTorrentCategories();
+    if (category) cats[key] = category; else delete cats[key];
+    try { localStorage.setItem('bobtorrent-torrent-categories', JSON.stringify(cats)); } catch (e) { /* storage blocked */ }
+}
+function populateCategoryFilter() {
+    const sel = document.getElementById('torrent-category-filter');
+    if (!sel) return;
+    const used = Array.from(new Set(Object.values(loadTorrentCategories()))).sort();
+    const current = sel.value;
+    sel.replaceChildren();
+    const all = document.createElement('option');
+    all.value = ''; all.textContent = 'All categories';
+    sel.appendChild(all);
+    used.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c; o.textContent = c;
+        sel.appendChild(o);
+    });
+    if (current) sel.value = current;
+}
+
 function applyTorrentFilter() {
     const input = document.getElementById('torrent-search-input');
     const q = ((input && input.value) || '').trim().toLowerCase();
+    const catSel = document.getElementById('torrent-category-filter');
+    const cat = (catSel && catSel.value) || '';
+    const cats = loadTorrentCategories();
     document.querySelectorAll('#downloads-table tbody tr').forEach(tr => {
-        const match = !q || tr.textContent.toLowerCase().includes(q);
-        tr.classList.toggle('hidden-by-search', !match);
+        const key = tr.dataset.torrentKey || '';
+        const matchQ = !q || tr.textContent.toLowerCase().includes(q);
+        const matchCat = !cat || (cats[key] || '') === cat;
+        tr.classList.toggle('hidden-by-search', !(matchQ && matchCat));
     });
 }
 
@@ -130,6 +165,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (torrentSearch) {
         torrentSearch.addEventListener('input', applyTorrentFilter);
     }
+    const categoryFilter = document.getElementById('torrent-category-filter');
+    if (categoryFilter) {
+        categoryFilter.addEventListener('change', applyTorrentFilter);
+    }
+    populateCategoryFilter();
 
     // Identity Management
     const btnGenKey = document.getElementById('btn-generate-key');
@@ -632,7 +672,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!torrents.length) {
             const tr = document.createElement('tr');
             const td = document.createElement('td');
-            td.colSpan = 5;
+            td.colSpan = 6;
             td.textContent = 'No active downloads or torrents.';
             tr.appendChild(td);
             table.appendChild(tr);
@@ -675,6 +715,31 @@ document.addEventListener('DOMContentLoaded', () => {
             const sizeTd = document.createElement('td');
             sizeTd.textContent = totalMb + ' MB';
             tr.appendChild(sizeTd);
+
+            // qBittorrent-parity category cell: a working per-torrent category selector.
+            const key = String(t.infoHash || t.name || '');
+            tr.dataset.torrentKey = key;
+            const catTd = document.createElement('td');
+            const catSelect = document.createElement('select');
+            catSelect.className = 'category-select';
+            catSelect.title = 'Assign a category to organize and filter this torrent.';
+            const currentCat = loadTorrentCategories()[key] || '';
+            const noneOpt = document.createElement('option');
+            noneOpt.value = ''; noneOpt.textContent = '—';
+            catSelect.appendChild(noneOpt);
+            TORRENT_CATEGORIES.forEach(c => {
+                const o = document.createElement('option');
+                o.value = c; o.textContent = c;
+                if (c === currentCat) o.selected = true;
+                catSelect.appendChild(o);
+            });
+            catSelect.addEventListener('change', () => {
+                saveTorrentCategory(key, catSelect.value);
+                populateCategoryFilter();
+                applyTorrentFilter();
+            });
+            catTd.appendChild(catSelect);
+            tr.appendChild(catTd);
 
             table.appendChild(tr);
         });
