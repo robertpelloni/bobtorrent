@@ -1,5 +1,24 @@
 # Changelog
 
+## [11.60.93] — 2026-12-09
+
+### 🔒 Security — consensus-layer hardening (3 real bugs found + fixed by code audit)
+- **Slice-panic DoS (crash):** ~15 fixed-length truncations (`X[:16]`, `[:32]`) in the
+  lattice error paths and the proof handler panicked when an attacker-controlled field
+  (Hash, Account, Link, ids, verificationHash) was shorter than the bound. A crafted
+  block could crash the node. Added bounds-safe `consensus.short()` and replaced every
+  unguarded truncation.
+- **HTLC over-lock inflation:** `processBlockLockedDetailed` had no global `b.Balance < 0`
+  guard, and `processInitiateSwap` computed `lockAmount = prevBalance - b.Balance`
+  without one — so a negative balance over-locked past the sender's real funds and let the
+  recipient claim value that never existed. Added a global negative-balance invariant
+  before the block-type dispatch.
+- **Non-binding storage bids:** `processAcceptBid` let a bidder accept their own bid and
+  reclaim the burned bounty (self-dealing). Bids are now binding — the acceptor must differ
+  from the creator.
+
+Verified: full build clean, consensus tests pass, all block-type transitions audited.
+
 ## [11.60.92] - 2026-12-08
 ### Security: eradicated ALL dashboard `innerHTML` — full DOM rendering closes stored XSS
 - Completed the XSS eradication begun in 11.60.91: **every** dashboard table renderer now builds rows with `createElement` + `textContent` (auto-escaping at the sink) instead of template-string `innerHTML`. Live `ast-grep` confirms **zero** `innerHTML` assignments remain in `web/ui/app.js`.
