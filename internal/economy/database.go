@@ -127,6 +127,28 @@ func (d *Database) ListTransactions() ([]Transaction, error) {
 	return transactions, nil
 }
 
+// Balance returns the net economy balance — credits (MINT/REWARD) minus debits
+// (SEND/BURN). This is the reward pool that /mint and /burn move, so it is the value
+// the bankroll must report. Reporting the on-chain lattice wallet instead (the old
+// behavior) made every mint/burn look like a no-op in the UI, because that wallet is a
+// separate, usually-zero balance the economy ledger does not touch.
+func (d *Database) Balance() (float64, error) {
+	txs, err := d.ListTransactions()
+	if err != nil {
+		return 0, err
+	}
+	var bal float64
+	for _, tx := range txs {
+		switch tx.Type {
+		case "MINT", "REWARD":
+			bal += tx.Amount
+		case "SEND", "BURN":
+			bal -= tx.Amount
+		}
+	}
+	return bal, nil
+}
+
 func (d *Database) Close() error {
 	if d == nil || d.db == nil {
 		return nil

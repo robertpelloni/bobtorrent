@@ -1407,19 +1407,26 @@ func handleBankroll(w http.ResponseWriter, r *http.Request) {
 	if nodeWallet != nil {
 		address = nodeWallet.PublicKey
 	}
-	_, balance, _, _, err := walletFrontier()
+	// The bankroll is the ECONOMY reward pool — the value /mint and /burn move — so report
+	// that as `balance` and it now visibly updates on every mint/burn. The on-chain lattice
+	// wallet is a SEPARATE balance (usually 0 until the treasury is funded) that the economy
+	// ledger does not touch; return it as `onchain` for reference rather than conflating the two.
+	econBal := 0.0
+	if economyDB != nil {
+		if b, err := economyDB.Balance(); err == nil {
+			econBal = b
+		}
+	}
+	_, onchain, _, _, err := walletFrontier()
+	status := "online"
 	if err != nil {
-		writeJSON(w, http.StatusOK, map[string]interface{}{
-			"balance": 0,
-			"address": address,
-			"status":  "wallet_not_synced",
-		})
-		return
+		status = "wallet_not_synced"
 	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"balance": balance,
+		"balance": econBal,
+		"onchain": onchain,
 		"address": address,
-		"status":  "online",
+		"status":  status,
 	})
 }
 
