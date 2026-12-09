@@ -892,3 +892,22 @@ body[data-ui-mode="standard"] [data-feature-mode="advanced"] {
 .chat-message.hidden-by-search {
     display: none;
 }
+
+/* qBittorrent-parity torrent list filter */
+.table-search {
+    flex: 0 1 200px;
+    margin-left: auto;
+}
+.table-search input {
+    width: 100%;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    color: #e2e8f0;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 8px;
+    outline: none;
+}
+.table-search input:focus {
+    border-color: #38bdf8;
+}

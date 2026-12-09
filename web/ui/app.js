@@ -28,6 +28,18 @@ function toast(message) {
     setTimeout(() => el.remove(), 4500);
 }
 
+// qBittorrent-parity torrent list filter: narrows the downloads table by name/infohash.
+// Top-level so both the render path (updateDownloadsTable, which is nested) and the live
+// input handler can reach it regardless of nesting scope. DOM-only, XSS-safe.
+function applyTorrentFilter() {
+    const input = document.getElementById('torrent-search-input');
+    const q = ((input && input.value) || '').trim().toLowerCase();
+    document.querySelectorAll('#downloads-table tbody tr').forEach(tr => {
+        const match = !q || tr.textContent.toLowerCase().includes(q);
+        tr.classList.toggle('hidden-by-search', !match);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     // Nav Tab Switching (Sovereign Modules)
     const tabBtns = document.querySelectorAll('.nav-tab-btn');
@@ -111,6 +123,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 emojiPicker.hidden = true;
             }
         });
+    }
+
+    // ── qBittorrent-parity torrent list filter (standard-mode) ─────────────
+    const torrentSearch = document.getElementById('torrent-search-input');
+    if (torrentSearch) {
+        torrentSearch.addEventListener('input', applyTorrentFilter);
     }
 
     // Identity Management
@@ -660,6 +678,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             table.appendChild(tr);
         });
+        // Re-apply the list filter after each re-render (the table is rebuilt every poll),
+        // so an active search keeps narrowing the refreshed rows.
+        applyTorrentFilter();
     }
 
     // Blobs Table
