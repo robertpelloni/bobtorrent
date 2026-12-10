@@ -123,6 +123,21 @@ document.addEventListener('DOMContentLoaded', () => {
     try { savedMode = localStorage.getItem('bobtorrent-ui-mode') || 'standard'; } catch (e) { /* ignore */ }
     setUIMode(savedMode);
 
+    // ── Parity-first layout-density variation (compact / comfortable) ─────
+    // Renders the same elements in two spacings so we can converge on the most
+    // efficient arrangement; persists the preferred density across reloads.
+    const densityBtns = document.querySelectorAll('.density-btn');
+    function setDensity(d) {
+        const mode = (d === 'compact') ? 'compact' : 'comfortable';
+        document.body.dataset.density = mode;
+        densityBtns.forEach(b => b.classList.toggle('active', b.dataset.density === mode));
+        try { localStorage.setItem('bobtorrent-density', mode); } catch (e) { /* storage blocked; session-only */ }
+    }
+    densityBtns.forEach(btn => btn.addEventListener('click', () => setDensity(btn.dataset.density)));
+    let savedDensity = 'comfortable';
+    try { savedDensity = localStorage.getItem('bobtorrent-density') || 'comfortable'; } catch (e) { /* ignore */ }
+    setDensity(savedDensity);
+
     // ── Messenger parity: message search + emoji picker (standard-mode) ────
     // Search filters the live thread client-side; the emoji picker inserts into the
     // composer. Both are real, working controls (no dead buttons).

@@ -36,10 +36,18 @@
                     <span class="value" id="dash-subs">0</span>
                 </div>
             </div>
-            <!-- Parity-first mode switch: standard = competitor-parity baseline; advanced = reveal every unique capability. -->
-            <div class="ui-mode-toggle" role="group" aria-label="Interface mode">
-                <button type="button" id="mode-standard" class="mode-btn" data-mode="standard" title="Standard view — only the familiar, competitor-parity interface (transfers, status, chat). Everything we can do that they can is here.">Standard</button>
-                <button type="button" id="mode-advanced" class="mode-btn" data-mode="advanced" title="Advanced view — reveals every capability beyond competing products: decentralized publishing, identity/attestation, and the Bobcoin lattice ledger.">Advanced</button>
+            <!-- Parity-first mode switch + layout-density variation: standard = competitor-parity
+                 baseline; advanced = reveal every unique capability. Density renders the same
+                 elements in multiple layouts to converge on the most efficient arrangement. -->
+            <div class="view-controls">
+                <div class="ui-mode-toggle" role="group" aria-label="Interface mode">
+                    <button type="button" id="mode-standard" class="mode-btn" data-mode="standard" title="Standard view — only the familiar, competitor-parity interface (transfers, status, chat). Everything we can do that they can is here.">Standard</button>
+                    <button type="button" id="mode-advanced" class="mode-btn" data-mode="advanced" title="Advanced view — reveals every capability beyond competing products: decentralized publishing, identity/attestation, and the Bobcoin lattice ledger.">Advanced</button>
+                </div>
+                <div class="density-toggle" role="group" aria-label="Layout density">
+                    <button type="button" id="density-comfortable" class="density-btn" data-density="comfortable" title="Comfortable layout — more breathing room and easier scanning (default).">Comfortable</button>
+                    <button type="button" id="density-compact" class="density-btn" data-density="compact" title="Compact layout — tighter spacing so more rows fit at once (qBittorrent/Telegram-style density).">Compact</button>
+                </div>
             </div>
         </header>
 

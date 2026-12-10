@@ -935,3 +935,41 @@ body[data-ui-mode="standard"] [data-feature-mode="advanced"] {
 .category-select:focus, .category-filter:focus {
     border-color: #38bdf8;
 }
+
+/* ── View controls: mode switch + layout-density variation ───────────────── */
+.view-controls { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.density-toggle {
+    display: inline-flex;
+    padding: 3px;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 10px;
+}
+.density-btn {
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #94a3b8;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.density-btn:hover { color: #e2e8f0; }
+.density-btn.active {
+    color: #fff;
+    background: linear-gradient(135deg, #0ea5e9, #22d3ee);
+    box-shadow: 0 2px 10px rgba(34, 211, 238, 0.35);
+}
+
+/* ── Compact density: tighter spacing so more rows fit at once ─────────────
+   Deliberately scoped to spacing only (never hiding content), so the same
+   elements render identically in two layouts for comparison. */
+body[data-density="compact"] .card { padding: 16px 18px; }
+body[data-density="compact"] .card h2 { margin-bottom: 12px; font-size: 1.05rem; }
+body[data-density="compact"] .stat-card { padding: 12px 16px; }
+body[data-density="compact"] table th,
+body[data-density="compact"] table td { padding: 6px 12px; }
+body[data-density="compact"] .messenger-row { padding: 8px 10px; }
+body[data-density="compact"] .tab-navigation { margin-bottom: 14px; }
