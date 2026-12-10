@@ -1,5 +1,27 @@
 # Changelog
 
+## [11.60.94] — 2026-12-10
+
+### 🎨 Parity-first UI — competitor feature coverage + progressive disclosure + multi-variation
+Built toward qBittorrent/Telegram/Matrix feature parity via three pillars, all **standard-mode**,
+**DOM-only** (XSS-safe), with **no dead controls** and no capability obscured.
+
+- **Standard/Advanced progressive-disclosure scaffold** (`c57ba05`): a header toggle — `standard`
+  shows only the familiar competitor-parity interface; `advanced` reveals our unique capabilities
+  (decentralized publishing, identity/attestation, the Bobcoin lattice ledger).
+- **Competitive element audit** (`3a9725d`): mapped our surface against Telegram/Element/
+  qBittorrent to drive the parity roadmap.
+- **Messenger parity** (`4593fad`): message delivery receipts (Sent/Delivered/Read), an in-room
+  message search bar, and an emoji picker.
+- **qBittorrent parity** (`1fdceef`, `60c2b93`): a torrent list filter (name/infohash) and torrent
+  categories (per-torrent assign + filter, persisted in localStorage).
+- **Multi-variation layouts** (`790bf73`): a Compact/Comfortable density toggle rendering the same
+  elements in two spacings to converge on the most efficient arrangement.
+
+Verified: `node --check` clean, zero `innerHTML`, all `getElementById` targets resolve (the one
+flag, `toast-layer`, is runtime-created). Remaining parity gaps (group/channel admin, torrent
+pause/resume) need backend endpoints — no fake no-op controls added.
+
 ## [11.60.93] — 2026-12-09
 
 ### 🔒 Security — consensus-layer hardening (3 real bugs found + fixed by code audit)

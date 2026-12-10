@@ -148,3 +148,11 @@ ledger, consensus, governance, publishing, attestation) stay preserved but hidde
 ## Open decision (owner sign-off needed — do NOT flip unilaterally)
 - [ ] **Economic model (B/C) — see `docs/MONETARY_DESIGN.md`** for the full A/B/C comparison (funded treasury vs mint-on-earn coinbase vs pre-funded pool) and implementation sketch. Recommendation: **B (mint-on-earn coinbase)**. Blocks full on-chain settlement of earned rewards.
 - [ ] **Signature-mandatory policy** (see `internal/consensus/require_signatures_test.go`) — `RequireSignatures` is opt-in (default **false**, *deliberate* for backward compat), so unsigned blocks with a spoofed `Account` are accepted → account impersonation. Operators can close it with `-require-signatures`. Flipping the default to secure-by-default is a backward-compat-vs-security decision awaiting the owner (documented at `newEmptyLattice`).
+
+## Parity-first UI follow-ups (v11.60.94)
+- [ ] Backend parity: torrent pause/resume + group/channel admin (ban/mute) — need endpoints
+      (only `/add-torrent` + `/remove-torrent` exist today); no fake no-op controls until then.
+- [ ] Multi-variation extension: implement genuinely different interface approaches (Telegram-style
+      vs Element-style chat; guided vs command-driven) and converge on the best — the density
+      toggle is the first, same-layout variation.
+- [ ] Categories are browser-local (localStorage); server-side sync is a future enhancement.

@@ -234,3 +234,35 @@ per-token staking-age tracking).
 **Still gated (need owner):** the B/C monetary-model decision (full on-chain settlement), the
 `/mint` capability-token model, and the **Edge CDP `:9222` + Muse.ai** dual-agent E2E +
 multi-model consensus (browser still closed). Recommendation stands: mint-on-earn coinbase.
+
+---
+
+# Session Handoff — v11.60.94 Parity-First UI (2026-12-10)
+
+**What this session did:** built the three pillars of the parity-first UI initiative, all
+standard-mode, DOM-only (XSS-safe), no dead controls, no capability obscured.
+
+**Deliverables (commit → feature):**
+- `c57ba05` — standard/advanced progressive-disclosure scaffold (header toggle).
+- `3a9725d` — competitive element audit (Telegram/Element/qBittorrent mapping).
+- `4593fad` — messenger parity: delivery receipts (Sent/Delivered/Read), message search, emoji picker.
+- `1fdceef` — qBittorrent parity: torrent list filter (name/infohash).
+- `60c2b93` — qBittorrent parity: categories (per-torrent assign + filter, localStorage).
+- `790bf73` — multi-variation: Compact/Comfortable density toggle.
+
+**Key facts for the successor:**
+- All UI is **DOM-only** — never introduce `.innerHTML` (the codebase has zero; a comment-only
+  grep on `^\s*[^/]*\.innerHTML\s*=` must stay 0). `toast-layer` is created at runtime (app.js L16),
+  so a naive "missing id" check flags it falsely.
+- Backend `/add-torrent` + `/remove-torrent` are the only torrent endpoints (`cmd/supernode-go/main.go`);
+  there is **no pause/resume, category, or admin API**. Remaining parity gaps (group/channel admin,
+  pause/resume) need backend endpoints — do NOT fake them with no-op buttons.
+- Categories/filter persist in `localStorage` (`bobtorrent-torrent-categories`, `bobtorrent-density`).
+- `node --check web/ui/app.js` is the cheap pre-commit sanity gate.
+
+**Still gated (need owner):** B/C monetary model (full on-chain settlement), `/mint` capability
+tokens beyond loopback, signature-mandatory default flip, and the Edge CDP `:9222` + Muse.ai
+dual-agent E2E harness (browser closed). Recommendation stands: mint-on-earn coinbase (Option B).
+
+**Natural next:** the deeper multi-variation work (genuinely different interface approaches —
+Telegram-style vs Element-style chat), or backend parity (pause/resume + admin) when endpoints land.

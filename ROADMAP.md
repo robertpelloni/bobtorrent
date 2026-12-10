@@ -82,3 +82,13 @@ The core "get paid to seed/download" loop is currently **non-functional**: proof
 - **C. Hybrid:** a pre-funded reward pool (operator deposits BOB) that drains as players earn — simplest demo, no monetary change, but finite rewards.
 
 This decision gates the project's central value proposition and should get multi-model review (Gemini/ChatGPT via Muse.ai) before implementation. `cmd/proof_e2e` is the regression tool that will verify whichever model is chosen.
+
+## Parity-First UI addendum (v11.60.94)
+Three pillars toward qBittorrent/Telegram/Matrix parity, all standard-mode + DOM-only:
+1. **Parity** — messenger receipts/search/emoji + torrent filter/categories (done).
+2. **Progressive disclosure** — `standard` = competitor-parity only; `advanced` reveals our
+   unique capabilities (decentralized publishing, identity/attestation, Bobcoin ledger) (done).
+3. **Multi-variation** — density toggle (Compact/Comfortable) rendering the same elements in
+   multiple layouts to converge on the most efficient arrangement (first variation done).
+Next: deeper interface-approach variations (Telegram-style vs Element-style chat) and backend
+parity (pause/resume + group/channel admin) once endpoints exist.
