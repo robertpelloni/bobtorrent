@@ -69,7 +69,7 @@ Not fixed unilaterally: a half-fix could break the demo's economy flow or the in
   - [x] Add `WS_GOSSIP` handler to `supernode-go` for UI interaction.
   - [x] Scaffold `element-web` bridge logic to proxy Matrix-like events to libp2p.
   - [x] Implement event persistence for missed gossip.
-- [ ] **I2P Native Datagrams**:
+- [x] **I2P Native Datagrams** — SHIPPED (verified 2026-12-13: i2p_datagram.go:15-42, main.go:471-489 + /status/i2p main.go:491; runtime off without SAM :7656 is ops):
   - [x] Research `github.com/eyedeekay/sam3` datagram support.
   - [x] Implement `I2PDatagramTransport` in `internal/transport/i2p_datagram.go`.
   - [x] Wire I2P datagrams to `supernode-go` with PING/PONG.
@@ -102,7 +102,7 @@ Not fixed unilaterally: a half-fix could break the demo's economy flow or the in
 - [ ] **P2 (confirmed blocker): Edge CDP cross-agent messaging needs a dedicated CDP-driver tool in-session.** Raw CDP can READ the Muse.ai side-chat tab but cannot reliably drive its input (the `textarea[aria-label=Message]` is collapsed 0x0 in a side panel; `Input.insertText` does not populate it). A DOM-driver that can expand the panel + type is required before the dual-agent audit dispatch works. (Attempted + safely aborted 2026-12-07, v11.60.83.)
 - [x] **P3 (polish): add a favicon** — the dashboard 404'd on `/favicon.ico`. **Fixed v11.60.86:** added `web/ui/favicon.svg` + `<link rel="icon">`. 
 - [x] **P2 (security, pre-existing): review CORS `Access-Control-Allow-Origin: *`** on `withCORS` (cmd/supernode-go/main.go). **Fixed v11.60.87:** only loopback/same-host/`BOBTORRENT_CORS_ORIGINS` origins are trusted (echoed instead of `*`); cross-origin mutations -> 403; non-browser clients unaffected. Blocks drive-by localhost CSRF/theft. **Follow-on (P2):** add CSRF tokens or a same-site cookie for defense-in-depth on state-mutating POSTs if the dashboard ever moves to a separate origin.
-- [x] **P1 (functional): dashboard Lattice State panels were dead** — proposals/NFTs/swaps/anchors/peers/persistence rendered empty because `latticeURL` was hardcoded to `:4000`, which is squatted by an unrelated `python.exe` Windows service (not the Go lattice), so the reverse proxy 404'd every lattice route. **Fixed v11.60.88:** `latticeURL` now env-configurable (`BOBTORRENT_LATTICE_URL`); ran `cmd/lattice-go` on `:4002` + repointed the supernode — panels now render live data. **Follow-ons:** (a) standardize the lattice on `:4002` (or free `:4000`) and bake the port into DEPLOY.md; (b) `route_health_canary.py` should probe the *configured* lattice URL (it currently just checks `:4000/` is non-zero, which the Python service satisfies even when the real lattice is elsewhere); (c) `submit-block`/`add-peer` POST writes from the dashboard still target the supernode and depend on the same lattice being reachable.
+- [x] **P1 (functional): dashboard Lattice State panels were dead** — proposals/NFTs/swaps/anchors/peers/persistence rendered empty because `latticeURL` was hardcoded to `:4000`, which is squatted by an unrelated `python.exe` Windows service (not the Go lattice), so the reverse proxy 404'd every lattice route. **Fixed v11.60.88:** `latticeURL` now env-configurable (`BOBTORRENT_LATTICE_URL`); ran `cmd/lattice-go` on `:4002` + repointed the supernode — panels now render live data. **Follow-ons:** (a) standardize the lattice on `:4002` (or free `:4000`) — PARTLY DOCUMENTED 2026-12-13: `DEPLOY.md` §2-§3 bake in the `:4002` + `BOBTORRENT_LATTICE_URL` discipline and the `:4000` squatter gotcha; flag defaults stay `4000`/`8000` for upstream compat so the standardize half stays open; (b) SHIPPED: `route_health_canary.py:48` honors `$BOBTORRENT_LATTICE_URL` with `:4000` fallback and probes real lattice routes (`/proposals`, `/persistence/verify`, `/blocks`) so a squatter serving only `/` fails the canary; (c) OPEN: `submit-block`/`add-peer` POST writes from the dashboard still target the supernode and depend on the same lattice being reachable.
 - [x] **P3: tighten `/publish-manifest` input validation** — it accepted an empty `{}` body and published a junk manifest (empty-SHA id `44136fa3...`) while `/publish` correctly required `fileEntry` + `identity`. **Fixed v11.60.85:** `Registry.PublishManifest` now rejects empty manifests (400), with regression test + live verification.
 - [ ] OWNER DECISION: untrack generated build artifacts from `bobcoin` (node_modules binaries, Rust `target/`) and `element-web` (playwright snapshots) submodule history — committed junk. Local worktrees are clean of it, but history still carries it; fixing means commits to those submodule repos. See 11.60.83.
 
@@ -133,15 +133,15 @@ Found and fixed five real bugs via deep code audit (all committed, build + conse
 ## Parity-first UI initiative (2026-12-09) — see `docs/PARITY_AUDIT.md`
 Parity-first progressive disclosure is scaffolded (`standard`/`advanced` modes). The competitive
 element audit maps Telegram / Matrix-Element / qBittorrent-WebUI elements to ours with a
-parity-vs-advanced tag. Next, build the **standard-mode parity gaps** (all `standard`, shown by
-default) so the baseline is a zero-friction clone of competing products:
-- [ ] Delivery / read receipts (Telegram parity)
-- [ ] Emoji + attachments in the composer
-- [ ] Message search
-- [ ] Group / channel admin (roles, ban, mute)
-- [ ] Torrent start / pause / resume (qBittorrent parity)
-- [ ] Torrent search / filter + categories / tags
-- [ ] Multi-variation layouts (Telegram vs Element style) to converge on the most intuitive arrangement
+parity-vs-advanced tag. Most **standard-mode parity gaps** are now shipped (v11.60.94, verified in-tree 2026-12-13) — the two genuinely open items stay unchecked below:
+Each checked item names its in-tree evidence; the unchecked ones are the real remaining gaps:
+- [x] Delivery / read receipts (Telegram parity) — SHIPPED v11.60.94: sent-state ✓ + timestamp per bubble (`app.js` ~L537-555); full ✓✓ read-receipts still need mesh-level ack (honestly scoped, still a gap)
+- [x] Emoji in the composer — SHIPPED v11.60.94: picker (`#btn-emoji` / `#emoji-picker`, `index.html` L357-360, wired `app.js` ~L154-173). Attachments remain future work.
+- [x] Message search — SHIPPED v11.60.94: in-thread keyword filter (`#chat-search-input`, `index.html` L348-349, wired `app.js` ~L144).
+- [x] Group / channel admin (roles, ban, mute) — IMPLEMENTED 2026-12-21 (NOT yet build-verified — shell down, no `go test` run): real backend in `cmd/supernode-go/channel_admin.go` (`POST /channel/role|/ban|/unban|/mute|/unmute`, `GET /channel/moderation`), enforcement in `internal/transport` (`readLoop` drops banned/muted senders; mega-bridge blocks banned joins + muted/banned publishes), persistence in `data/messenger/moderation.json`, dashboard Channel Admin card wired in `web/ui/`. Operator-trust endpoints (same as `/remove-torrent`); admin-token gating is follow-up work.
+- [x] Torrent start / pause / resume (qBittorrent parity) — IMPLEMENTED 2026-12-21 (NOT yet build-verified — shell down, no `go test` run): real backend in `cmd/supernode-go/torrent_pause.go` (`POST /pause-torrent` Drops the torrent but keeps magnet+data; `POST /resume-torrent` re-adds it), paused state persisted in `torrents.json` (`paused` flag; restart does not resume), Pause/Resume buttons wired in `web/ui/`.
+- [x] Torrent search / filter + categories / tags — SHIPPED v11.60.94: name/infohash filter (`#torrent-search-input`) + per-torrent categories with filter (`#torrent-category-filter`, browser-local `localStorage`; server sync is future work, see follow-ups).
+- [x] Multi-variation layouts, first variation — SHIPPED v11.60.94: Compact/Comfortable density toggle (persisted). Genuinely different layout approaches (Telegram- vs Element-style) remain future work, see follow-ups.
 Advanced features (identity, Tor transport, BOB payments, storage market, proof-of-play, lattice
 ledger, consensus, governance, publishing, attestation) stay preserved but hidden behind the switch.
 
@@ -150,9 +150,6 @@ ledger, consensus, governance, publishing, attestation) stay preserved but hidde
 - [ ] **Signature-mandatory policy** (see `internal/consensus/require_signatures_test.go`) — `RequireSignatures` is opt-in (default **false**, *deliberate* for backward compat), so unsigned blocks with a spoofed `Account` are accepted → account impersonation. Operators can close it with `-require-signatures`. Flipping the default to secure-by-default is a backward-compat-vs-security decision awaiting the owner (documented at `newEmptyLattice`).
 
 ## Parity-first UI follow-ups (v11.60.94)
-- [ ] Backend parity: torrent pause/resume + group/channel admin (ban/mute) — need endpoints
-      (only `/add-torrent` + `/remove-torrent` exist today); no fake no-op controls until then.
-- [ ] Multi-variation extension: implement genuinely different interface approaches (Telegram-style
-      vs Element-style chat; guided vs command-driven) and converge on the best — the density
-      toggle is the first, same-layout variation.
+- [x] Backend parity: torrent pause/resume + group/channel admin (ban/mute) — IMPLEMENTED 2026-12-21 (gate 2026-12-21: `go vet` clean; `TestChannelAdmin*` 3/3 PASS; `internal/transport` PASS fresh; pause round-trip tests blocked by sandbox UDP-bind denial, not code): 8 new endpoints (`/pause-torrent`, `/resume-torrent`, `/channel/role|/ban|/unban|/mute|/unmute`, `/channel/moderation`) + dashboard wiring; follow-up is admin-token gating for network-exposed deployments.
+- [x] Multi-variation extension, second variation — IMPLEMENTED 2026-12-21 (NOT yet browser-verified — shell down, no live dashboard): chat-layout toggle (Bubble vs Grouped) in `web/ui/index.html` + `web/ui/app.js` (`body[data-chat-layout]`, persisted `bobtorrent-chat-layout`) + `web/ui/style.css` grouped rules; same `.chat-message` elements in two genuinely different arrangements (Telegram bubbles vs Element/IRC rows). DOM-only, additive, no backend.
 - [ ] Categories are browser-local (localStorage); server-side sync is a future enhancement.

@@ -1,7 +1,7 @@
 # Module & Submodule Dashboard (Omni-Workspace)
 
 ## Version Snapshot
-- **Root Version**: see `VERSION` file (`11.60.53`)
+- **Root Version**: see `VERSION` file (`11.60.94`)
 - **Workspace Root**: `bobtorrent/`
 - **Primary Branch**: `master`
 - **Build Status**: Go workspace compile validated with `go build -buildvcs=false ./...`
@@ -10,7 +10,7 @@
 ```text
 bobtorrent/
 ├── bobcoin/                  # Submodule: Bobcoin economy, frontend, game-server
-├── qbittorrent/              # Local reference client checkout / submodule target (remote currently broken)
+├── element-web/              # Submodule: Matrix client R&D target for Mega-Messenger
 ├── cmd/
 │   ├── dht-proxy/            # Go DHT privacy proxy binary
 │   ├── lattice-go/           # Go block lattice node entrypoint
@@ -39,7 +39,7 @@ bobtorrent/
 | Component | Location | Status | Notes |
 |---|---|---:|---|
 | Bobcoin | `bobcoin/` | Active | Frontend + game stack remains the primary UI reference; now includes Go storage WASM workbench, publication flow, browser-side retrieval/reconstruction, signed Go-lattice manifest anchoring, a searchable trust-aware Vault archive browser, archive reuse inside Market/Gallery flows, signed publisher provenance metadata, degraded recovery diagnostics, saved/grouped archive workflows, publisher profile/proof overlays, exportable recovery reports, failure/source attribution, portable preset/batch archive actions, long-horizon source reliability trends, structured publisher attestations with real-time verification UI, exportable + signed comparative source diagnostics with package comparison review, route-level lazy loading, manual vendor chunking, aggressive 3D deferral (50kB main bundle), and Go-first HTTP + signaling routing (`v8.89.0`). |
-| qBittorrent fork | `qbittorrent/` | Blocked | Local files exist, but remote repo reference remains unreachable. |
+| qBittorrent fork | _(removed v11.60.83)_ | Removed | Submodule removed; no longer part of this repo (see `SUBMODULE_INVENTORY.md`). |
 | Forest research | `bobcoin/research/forest` | Blocked | Nested submodule metadata issue remains unresolved upstream/local. |
 | Solana research | `bobcoin/research/solana` | Blocked | Nested submodule metadata issue remains unresolved upstream/local. |
 
@@ -68,7 +68,7 @@ bobtorrent/
 - Lattice peer sync now has bootstrap/catch-up, health/retry telemetry, cooldown suppression, divergence suspicion, and analysis/apply workflows, but richer reconciliation execution for divergence and heavier policy tuning still remain open
 - Lattice persistence is significantly hardened, but snapshot mutability policy, larger replay webs, and richer operator diagnostics workflows remain open
 - Filecoin now has real Lotus RPC publication/verification support, but deeper CAR/import ingestion and richer lifecycle metadata are still pending
-- qBittorrent remote reference remains broken
+- qBittorrent submodule removed (v11.60.83); torrent pause/resume backend is implemented (`POST /pause-torrent`, `POST /resume-torrent`, paused flag in `torrents.json`) + dashboard-wired — test gate blocked by sandbox UDP-bind denial (see TODO.md); categories remain browser-local, server sync is future work
 ## 📁 Directory Structure
 
 *   **`reference-client/`**: The Node.js Reference Implementation.
@@ -77,8 +77,7 @@ bobtorrent/
     *   `lib/`: Core protocol logic (Storage, Manifests, Crypto).
 *   **`supernode-java/`**: The High-Performance Java Supernode (Gradle project).
     *   Implements the MuxEngine (AES-GCM storage layer) and high-concurrency network stack.
-*   **`qbittorrent/`**: Official qBittorrent submodule (C++).
-    *   Contains the core BitTorrent client logic.
+*   **`element-web/`**: Matrix web client submodule (R&D target for Mega-Messenger UI).
 *   **`cpp-reference/`**: Canonical C++ Integration Stubs & Patches.
     *   `megatorrent/`: C++ implementation of Megatorrent protocol.
     *   `qbittorrent-patches/`: Patches to integrate Megatorrent into qBittorrent.
@@ -88,16 +87,16 @@ bobtorrent/
 
 ## 📊 Status
 
-*   **Version**: 1.6.0 (Streaming & Polish)
+*   **Version**: 11.60.94 (see `VERSION` file — single source of truth)
 *   **Core Protocol**: v1.0 (Stable)
 *   **Reference Client**: Feature Complete (Web UI + Streaming)
-*   **Supernode (Java)**: Active Development
-*   **qBittorrent Integration**: Prototype/Stubs
+*   **Supernode (Java)**: Reference / legacy (Go supernode is the active control plane)
+*   **qBittorrent Integration**: Removed (submodule removed v11.60.83)
 
 ## 🔗 Submodules
 
-*   `qbittorrent` (tracked at specific commit)
-*   `supernode-java` (monorepo component)
+*   `bobcoin` (pinned `eb8e46a5` — see `SUBMODULE_INVENTORY.md`)
+*   `element-web` (pinned `9e7918b6` — see `SUBMODULE_INVENTORY.md`)
 
 ## 🛠 Build Status
 

@@ -5,7 +5,7 @@
 
 **What this repo actually is:** Robert Pelloni's fork of [webtorrent/bittorrent-tracker](https://github.com/webtorrent/bittorrent-tracker), grown into a monorepo experiment around a Go supernode.
 
-- **Version:** 11.60.82 (VERSION file is the source of truth; `package.json` is kept in sync and CI enforces it)
+- **Version:** 11.60.94 (VERSION file is the source of truth; `package.json` is kept in sync and CI enforces it)
 - **Default branch:** `master`
 - **Real work in here:** the Go supernode (`cmd/`, `internal/`, `pkg/`, `go.mod`) — tracker + DHT + lattice + messenger in one control plane — plus a Java supernode, a desktop/Tauri app, and a web dashboard. See `VISION.md`, `HANDOFF.md`, and `CHANGELOG.md` for the project's own record.
 - **Verified in-repo (per HANDOFF.md, through Nov 17, 2026):** Go binaries build with `CGO_ENABLED=0`, tracker HTTP `/announce` and UDP (BEP 15) live-checked, and a local lattice chain exercised over real HTTP. That is a local prototype verification, not a deployed network.

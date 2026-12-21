@@ -48,6 +48,10 @@
                     <button type="button" id="density-comfortable" class="density-btn" data-density="comfortable" title="Comfortable layout — more breathing room and easier scanning (default).">Comfortable</button>
                     <button type="button" id="density-compact" class="density-btn" data-density="compact" title="Compact layout — tighter spacing so more rows fit at once (qBittorrent/Telegram-style density).">Compact</button>
                 </div>
+                <div class="layout-toggle" role="group" aria-label="Chat layout">
+                    <button type="button" id="layout-bubble" class="layout-btn" data-layout="bubble" title="Bubble layout — Telegram-style message bubbles (default).">Bubble</button>
+                    <button type="button" id="layout-grouped" class="layout-btn" data-layout="grouped" title="Grouped layout — Element/IRC-style dense rows with the sender inline.">Grouped</button>
+                </div>
             </div>
         </header>
 
@@ -59,6 +63,8 @@
             <button class="nav-tab-btn" data-target="section-identity" data-feature-mode="advanced" title="Ed25519 identity keypairs and cryptographic attestation verification">Identity & Attestation</button>
             <button class="nav-tab-btn" data-target="section-lattice" data-feature-mode="advanced" title="Bobcoin Solana wallet, Devnet faucet, and live block lattice ledger">Wallet & Lattice Ledger</button>
         </nav>
+
+        <div id="lattice-offline-banner" class="global-banner hidden" role="alert"><span class="badge danger">OFFLINE</span> Lattice unreachable — panels below show last-known state and retry automatically.</div>
 
         <main class="console-body">
             <!-- SECTION 1: HIGH-VALUE OVERVIEW & STORAGE/TRANSFERS -->
@@ -151,10 +157,12 @@
                         </table>
                     </div>
                     <div class="form-group" style="margin-top:12px">
-                        <label for="magnet-input" title="Add a torrent to the swarm by magnet link (POST /add-torrent), upload a file (POST /upload), or remove by InfoHash (POST /remove-torrent)">Add / Remove Torrent</label>
+                        <label for="magnet-input" title="Add a torrent to the swarm by magnet link (POST /add-torrent), upload a file (POST /upload), pause/resume by InfoHash (POST /pause-torrent, POST /resume-torrent), or remove by InfoHash (POST /remove-torrent)">Add / Pause / Remove Torrent</label>
                         <div class="input-action-row">
-                            <input type="text" id="magnet-input" title="Magnet link (magnet:?xt=urn:btih:…) or a 40-char hex InfoHash to add to — or remove from — the torrent swarm." placeholder="magnet:?xt=urn:btih:…  or 40-char InfoHash to remove">
+                            <input type="text" id="magnet-input" title="Magnet link (magnet:?xt=urn:btih:…) or a 40-char hex InfoHash to add to — or pause, resume, or remove from — the torrent swarm." placeholder="magnet:?xt=urn:btih:…  or 40-char InfoHash to pause / resume / remove">
                             <button id="btn-add-torrent" class="primary-btn" title="Start downloading/seeding this magnet link">Add Magnet</button>
+                            <button id="btn-pause-torrent" class="secondary-btn" title="Pause this torrent by InfoHash: stops all swarm traffic but keeps its data and registry entry">Pause</button>
+                            <button id="btn-resume-torrent" class="secondary-btn" title="Resume a paused torrent by InfoHash">Resume</button>
                             <button id="btn-remove-torrent" class="secondary-btn" title="Stop and remove the torrent with this InfoHash">Remove</button>
                         </div>
                         <div class="input-action-row" style="margin-top:6px">
@@ -359,6 +367,33 @@
                         </div>
                     </div>
                 </div>
+                <div class="card section-card">
+                    <div class="card-title-row">
+                        <h3><span class="icon">🛡️</span> Channel Roles &amp; Moderation</h3>
+                        <span class="badge" title="Operator controls for the active gossip channel — assign roles, mute or ban peers. Bans and mutes are enforced by the node: matching messages are dropped before history and fan-out.">Channel Admin</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="admin-peer-input" title="Peer or client ID to moderate (libp2p peer ID for mesh traffic, or the WebSocket client ID shown with each message). The channel defaults to the active topic.">Moderate peer on channel <span id="admin-channel-label" class="mono"># bobtorrent-global-gossip</span></label>
+                        <div class="input-action-row">
+                            <input type="text" id="admin-peer-input" title="Peer or client ID to assign a role to, mute, or ban." placeholder="peer ID or client ID">
+                            <select id="admin-role-select" title="Role to assign: owner bootstraps a channel, admins and moderators help run it, members are regulars.">
+                                <option value="member">member</option>
+                                <option value="moderator">moderator</option>
+                                <option value="admin">admin</option>
+                                <option value="owner">owner</option>
+                            </select>
+                        </div>
+                        <div class="input-action-row" style="margin-top:6px">
+                            <button id="btn-admin-set-role" class="secondary-btn" title="Assign the selected role (POST /channel/role)">Set Role</button>
+                            <button id="btn-admin-mute" class="secondary-btn" title="Mute this peer (POST /channel/mute): their messages are dropped on receive">Mute</button>
+                            <button id="btn-admin-unmute" class="secondary-btn" title="Unmute this peer (POST /channel/unmute)">Unmute</button>
+                            <button id="btn-admin-ban" class="secondary-btn" title="Ban this peer (POST /channel/ban): they cannot publish, join, or be heard">Ban</button>
+                            <button id="btn-admin-unban" class="secondary-btn" title="Lift this peer's ban (POST /channel/unban)">Unban</button>
+                            <button id="btn-admin-refresh" class="secondary-btn" title="Reload this channel's roles, bans, and mutes (GET /channel/moderation)">Refresh List</button>
+                        </div>
+                        <div id="admin-action-result" class="result-box hidden"><pre id="admin-action-json"></pre></div>
+                    </div>
+                </div>
             </section>
 
             <!-- SECTION 4: IDENTITY & ATTESTATION -->
@@ -470,7 +505,7 @@
                     <div class="card">
                         <div class="card-title-row">
                             <h3>Block Lattice Consensus</h3>
-                            <span class="badge" title="Go asynchronous block lattice node running on port 4000">Port 4000</span>
+                            <span class="badge" title="Go async block lattice backend (default :4000; on this box :4002 via BOBTORRENT_LATTICE_URL)">Port 4000 default</span>
                         </div>
                         <p class="description">Autonomous block lattice with SQLite-backed replay persistence, peer reconciliation, and live feed.</p>
                         <div class="stat-row">
@@ -479,7 +514,7 @@
                         </div>
                         <div class="stat-row">
                             <label>Lattice WebSocket:</label>
-                            <span class="value-highlight">ws://127.0.0.1:4000/ws</span>
+                            <span class="value-highlight">ws://127.0.0.1:4000/ws (default)</span>
                         </div>
                         <div class="stat-row">
                             <label title="This wallet's on-chain lattice balance — decays by demurrage (0.0001/60000 per ms) between blocks; read live from /balance">Lattice Balance:</label>

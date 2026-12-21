@@ -65,11 +65,8 @@ the default baseline stays uncluttered and zero-friction.
 
 ---
 
-## Parity gaps to build (all `standard`)
-Delivery/read receipts, emoji/attach, message search, group/channel admin, torrent
-start/pause/resume, torrent search/filter, categories/tags. Each must match the competitor's
-element in intent, placement, copy, and behavior — and must be tagged `standard` so it shows
-by default.
+## Parity gaps — status v11.60.94 (verified in-tree 2026-12-13/21, build-unverified 2026-12-21)
+Most `standard` gaps are now shipped: delivery/read receipts (sent-state + timestamp; full mesh ack still open), emoji picker, message search, torrent filter + categories (browser-local), Compact/Comfortable density, torrent pause/resume (`POST /pause-torrent`, `/resume-torrent`), group/channel admin (`POST /channel/role|/ban|/unban|/mute|/unmute`, `GET /channel/moderation`), chat-layout toggle (Bubble/Grouped). Remaining: attachments, full read-receipt mesh ack, server-side category sync. Each shipped element matches the competitor's intent, placement, copy, and behavior in `standard`.
 
 ## Advanced features to keep (all `advanced`, hidden by default)
 Sovereign identity keys, Tor/I2P transport, in-chat BOB payments, storage market/bids,

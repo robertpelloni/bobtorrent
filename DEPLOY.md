@@ -93,12 +93,14 @@ Open Dashboard/Quit (Quit stops the servers). Set `BOBTORRENT_PORT` to
 run the supernode on a non-default port through the tray.
 
 **Local port map (this machine)**: bobcoin already owns `:8000`
-(go-supertorrent) and `:4001` (go-lattice). Run bobtorrent alongside on
-supernode `:8001` and lattice `:4000` / `:4002+`.
+(go-supertorrent), `:8001` (go-casino), and `:4001` (go-lattice), and an
+unrelated `python.exe` squats `:4000`. Run bobtorrent alongside on
+supernode `:8002` (`-port 8002`) and lattice `:4002` (`-port 4002`).
 
-The supernode expects the lattice node to be available at `http://localhost:4000`.
+The supernode defaults to the lattice at `http://localhost:4000`; on this
+machine point it at `:4002` via `BOBTORRENT_LATTICE_URL=http://localhost:4002` (see §2–§3).
 
-> **Hard dependency (verified 2026-12-07, v11.60.83):** if `lattice-go` is not running on `:4000`, the supernode returns `502 Bad Gateway` on **14 chain/economy routes** (`/blocks`, `/nfts`, `/peers`, `/process`, `/persistence/*`, `/swaps`, `/proposals`, `/anchors`, `/market/bids`, `/governance/proposals`, ...) and its live lattice websocket feed dies with `dial tcp [::1]:4000 ... refused`. Always start `lattice-go` before (or alongside) `supernode-go`; with both up, those routes return real chain data and the WS feed stays healthy.
+> **Hard dependency (verified 2026-12-07, v11.60.83):** if `lattice-go` is not running on the configured lattice URL (default `:4000`; on this machine `:4002` via `BOBTORRENT_LATTICE_URL`), the supernode returns `502 Bad Gateway` on **14 chain/economy routes** (`/blocks`, `/nfts`, `/peers`, `/process`, `/persistence/*`, `/swaps`, `/proposals`, `/anchors`, `/market/bids`, `/governance/proposals`, ...) and its live lattice websocket feed dies with `dial tcp [::1]:4000 ... refused`. Always start `lattice-go` before (or alongside) `supernode-go`; with both up, those routes return real chain data and the WS feed stays healthy.
 
 Optional FHE helper configuration:
 - `BOBTORRENT_NODE_BIN=node` to override the Node binary used for the specialized SEAL helper

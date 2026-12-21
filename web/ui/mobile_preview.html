@@ -250,7 +250,7 @@
         document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
         chip.classList.add('active');
         currentTopic = chip.getAttribute('data-topic');
-        messagesArea.innerHTML = '';
+        messagesArea.replaceChildren();
         joinTopic(currentTopic);
       });
     });

@@ -31,6 +31,7 @@ type Messenger struct {
 	subs     map[string]*pubsub.Subscription
 	handlers map[string]map[string]func([]byte, peer.ID) // topic -> handlerID -> handler
 	store    *MessengerStore
+	mod      *ChannelModeration
 }
 
 // NewMessenger initializes a libp2p host and a GossipSub engine.
@@ -64,6 +65,7 @@ func NewMessenger(listenAddr string, store *MessengerStore) (*Messenger, error) 
 		subs:     make(map[string]*pubsub.Subscription),
 		handlers: make(map[string]map[string]func([]byte, peer.ID)),
 		store:    store,
+		mod:      NewChannelModeration(),
 	}, nil
 }
 
@@ -198,6 +200,12 @@ func (m *Messenger) readLoop(sub *pubsub.Subscription) {
 			continue
 		}
 
+		// Banned/muted senders are dropped before persistence and fan-out:
+		// their messages never reach history or connected clients.
+		if m.mod != nil && (m.mod.Banned(topicName, msg.ReceivedFrom.String()) || m.mod.Muted(topicName, msg.ReceivedFrom.String())) {
+			continue
+		}
+
 		if m.store != nil {
 			if err := m.store.SaveMessage(topicName, msg.ReceivedFrom.String(), string(msg.Data)); err != nil {
 				log.Printf("failed to persist received message: %v", err)
@@ -258,6 +266,15 @@ func (m *Messenger) GetHistory(topic string, limit int) ([]PersistedMessage, err
 // Host returns the underlying libp2p host.
 func (m *Messenger) Host() host.Host {
 	return m.host
+}
+
+// Moderation returns the channel moderation directory (roles, bans, mutes).
+// It is always non-nil for a Messenger built by NewMessenger.
+func (m *Messenger) Moderation() *ChannelModeration {
+	if m.mod == nil {
+		m.mod = NewChannelModeration()
+	}
+	return m.mod
 }
 
 // UnmarshalIncoming tries to decode a raw gossip payload into an Envelope.

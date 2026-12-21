@@ -87,6 +87,10 @@ func handleMessengerCommand(conn *websocket.Conn, clientID string, action string
 
 	switch action {
 	case "join":
+		if messenger.Moderation().Banned(topic, clientID) {
+			sendError(conn, "Banned from this channel")
+			break
+		}
 		err := messenger.JoinTopic(topic, clientID, func(data []byte, sender peer.ID) {
 			broadcastToClient(conn, topic, "message", data, sender.String())
 		})
@@ -101,6 +105,10 @@ func handleMessengerCommand(conn *websocket.Conn, clientID string, action string
 		sendAck(conn, action, topic)
 
 	case "publish":
+		if messenger.Moderation().Banned(topic, clientID) || messenger.Moderation().Muted(topic, clientID) {
+			sendError(conn, "Muted or banned in this channel")
+			break
+		}
 		err := messenger.PublishFromHandler(topic, payload, clientID)
 		if err != nil {
 			sendError(conn, "Failed to publish: "+err.Error())

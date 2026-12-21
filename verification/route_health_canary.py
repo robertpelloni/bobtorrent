@@ -25,11 +25,15 @@ CORE_GET = ["/", "/status", "/stats", "/blocks", "/nfts", "/peers", "/bankroll",
             "/filecoin/status", "/filecoin/deals", "/persistence/export", "/persistence/verify",
             "/proposals", "/swaps", "/anchors", "/market/bids", "/governance/proposals"]
 # Param/WS routes: reachable = 200/400/405, but a 502 here still means the backend is down.
-SOFT_GET = ["/balance", "/lattice-ws", "/ingest/status", "/spora/"]
+SOFT_GET = ["/balance", "/lattice-ws", "/ingest/status", "/spora/",
+            "/channel/moderation?channel=canary"]
 # POST-only routes: expected 405 on GET (proves the route is registered, not 404/502).
 POST_ONLY = ["/mint", "/burn", "/publish", "/submit-proof", "/ingest", "/upload",
              "/upload-shard", "/add-torrent", "/remove-torrent", "/subscribe",
-             "/verify-attestation", "/fhe-oracle", "/key/generate"]
+             "/verify-attestation", "/fhe-oracle", "/key/generate",
+             "/pause-torrent", "/resume-torrent",
+             "/channel/role", "/channel/ban", "/channel/unban",
+             "/channel/mute", "/channel/unmute"]
 
 def probe(base, path, method="GET"):
     url = base.rstrip("/") + path

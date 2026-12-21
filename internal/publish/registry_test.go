@@ -124,3 +124,40 @@ func TestPublishManifestRejectsEmpty(t *testing.T) {
 		t.Fatal("expected error publishing empty manifest, got nil")
 	}
 }
+
+func TestPublishManifestRejectsMalformedShapes(t *testing.T) {
+	baseDir := t.TempDir()
+	registry, err := NewRegistry(baseDir)
+	if err != nil {
+		t.Fatalf("NewRegistry failed: %v", err)
+	}
+	defer registry.Close()
+
+	bad := []map[string]interface{}{
+		{"encryption": "not-an-object"},
+		{"encryption": map[string]interface{}{"ciphertextHash": ""}},
+		{"encryption": map[string]interface{}{"ciphertextHash": 42}},
+		{"erasure": "not-an-object"},
+		{"erasure": map[string]interface{}{"shards": "not-an-array"}},
+		{"erasure": map[string]interface{}{"shards": []interface{}{"not-an-object"}}},
+		{"erasure": map[string]interface{}{"shards": []interface{}{
+			map[string]interface{}{"index": 0},
+		}}},
+		{"erasure": map[string]interface{}{"shards": []interface{}{
+			map[string]interface{}{"index": 0, "hash": ""},
+		}}},
+	}
+	for i, manifest := range bad {
+		if _, err := registry.PublishManifest(manifest, "http://localhost:8000"); err == nil {
+			t.Fatalf("case %d: expected error publishing malformed manifest, got nil", i)
+		}
+	}
+
+	// Shape-valid manifests without shards must still publish (durability path).
+	good := map[string]interface{}{
+		"encryption": map[string]interface{}{"ciphertextHash": "shape-ok-id"},
+	}
+	if _, err := registry.PublishManifest(good, "http://localhost:8000"); err != nil {
+		t.Fatalf("expected shape-valid manifest to publish, got: %v", err)
+	}
+}

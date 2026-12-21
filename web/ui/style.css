@@ -550,6 +550,20 @@ pre {
     display: none !important;
 }
 
+/* Global lattice-offline banner: hidden by default, shown while any lattice
+   panel fetch fails. Uses the existing badge + card palette; no JS HTML sinks. */
+.global-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card-bg);
+    border: 1px solid var(--danger-color);
+    border-radius: var(--radius-md);
+    padding: 8px 14px;
+    margin-bottom: 16px;
+    font-size: 0.85rem;
+}
+
 /* Chat Styles */
 .chat-container {
     display: flex;
@@ -973,3 +987,47 @@ body[data-density="compact"] table th,
 body[data-density="compact"] table td { padding: 6px 12px; }
 body[data-density="compact"] .messenger-row { padding: 8px 10px; }
 body[data-density="compact"] .tab-navigation { margin-bottom: 14px; }
+
+/* ── Chat-layout variation: bubble (Telegram, default) vs grouped (Element/IRC)
+   Same elements, two genuinely different arrangements. Scoped to the mesh chat
+   only; never hides content. */
+.layout-toggle {
+    display: inline-flex;
+    padding: 3px;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 10px;
+}
+.layout-btn {
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #94a3b8;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.layout-btn:hover { color: #e2e8f0; }
+.layout-btn.active {
+    color: #fff;
+    background: linear-gradient(135deg, #0ea5e9, #22d3ee);
+    box-shadow: 0 2px 10px rgba(34, 211, 238, 0.35);
+}
+body[data-chat-layout="grouped"] .chat-messages { gap: 2px; }
+body[data-chat-layout="grouped"] .chat-message { max-width: 100%; }
+body[data-chat-layout="grouped"] .chat-message .text {
+    background: transparent;
+    padding: 2px 0;
+    border-radius: 0;
+}
+body[data-chat-layout="grouped"] .chat-message.self .text {
+    background: transparent;
+    color: var(--text-color);
+}
+body[data-chat-layout="grouped"] .chat-message .sender {
+    display: inline;
+    margin-right: 8px;
+    font-weight: 600;
+}

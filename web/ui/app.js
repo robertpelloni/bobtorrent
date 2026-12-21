@@ -138,6 +138,21 @@ document.addEventListener('DOMContentLoaded', () => {
     try { savedDensity = localStorage.getItem('bobtorrent-density') || 'comfortable'; } catch (e) { /* ignore */ }
     setDensity(savedDensity);
 
+    // ── Parity-first chat-layout variation (bubble / grouped) ────────────
+    // Same messages, two genuinely different arrangements: Telegram-style
+    // bubbles (default) vs Element/IRC-style dense grouped rows. Persisted.
+    const layoutBtns = document.querySelectorAll('.layout-btn');
+    function setChatLayout(l) {
+        const mode = (l === 'grouped') ? 'grouped' : 'bubble';
+        document.body.dataset.chatLayout = mode;
+        layoutBtns.forEach(b => b.classList.toggle('active', b.dataset.layout === mode));
+        try { localStorage.setItem('bobtorrent-chat-layout', mode); } catch (e) { /* storage blocked; session-only */ }
+    }
+    layoutBtns.forEach(btn => btn.addEventListener('click', () => setChatLayout(btn.dataset.layout)));
+    let savedLayout = 'bubble';
+    try { savedLayout = localStorage.getItem('bobtorrent-chat-layout') || 'bubble'; } catch (e) { /* ignore */ }
+    setChatLayout(savedLayout);
+
     // ── Messenger parity: message search + emoji picker (standard-mode) ────
     // Search filters the live thread client-side; the emoji picker inserts into the
     // composer. Both are real, working controls (no dead buttons).
@@ -440,7 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 subsTable.appendChild(tr);
             });
-        } catch {}
+        } catch (e) { logger.debug('Subscriptions refresh failed:', e); }
     }
 
     // Decentralized libp2p GossipSub Chat Mesh
@@ -602,6 +617,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function switchTopic(name) {
         activeTopic = name;
         if (activeTopicLabel) activeTopicLabel.textContent = `# ${name}`;
+        const adminChannelLabel = document.getElementById('admin-channel-label');
+        if (adminChannelLabel) adminChannelLabel.textContent = `# ${name}`;
         document.querySelectorAll('.topic-list li').forEach(li => {
             li.classList.toggle('active', li.dataset.topic === name);
         });
@@ -633,6 +650,52 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.topic-list li').forEach(li => {
         li.addEventListener('click', () => switchTopic(li.dataset.topic));
     });
+
+    const adminPeerInput = document.getElementById('admin-peer-input');
+    const adminRoleSelect = document.getElementById('admin-role-select');
+    async function channelAdminAction(path, body) {
+        try {
+            const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: activeTopic, ...body }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || d.message || 'Request failed');
+            showBox('admin-action-result', 'admin-action-json', d);
+            refreshChannelModeration();
+        } catch (e) { toast(e.message); }
+    }
+    async function refreshChannelModeration() {
+        try {
+            const r = await fetch('/channel/moderation?channel=' + encodeURIComponent(activeTopic));
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || 'Refresh failed');
+            showBox('admin-action-result', 'admin-action-json', d);
+        } catch (e) { toast(e.message); }
+    }
+    document.getElementById('btn-admin-set-role')?.addEventListener('click', () => {
+        const peer = adminPeerInput?.value.trim();
+        if (!peer) return toast('Enter a peer or client ID first.');
+        channelAdminAction('/channel/role', { peer, role: adminRoleSelect?.value || 'member' });
+    });
+    document.getElementById('btn-admin-mute')?.addEventListener('click', () => {
+        const peer = adminPeerInput?.value.trim();
+        if (!peer) return toast('Enter a peer or client ID first.');
+        channelAdminAction('/channel/mute', { peer });
+    });
+    document.getElementById('btn-admin-unmute')?.addEventListener('click', () => {
+        const peer = adminPeerInput?.value.trim();
+        if (!peer) return toast('Enter a peer or client ID first.');
+        channelAdminAction('/channel/unmute', { peer });
+    });
+    document.getElementById('btn-admin-ban')?.addEventListener('click', () => {
+        const peer = adminPeerInput?.value.trim();
+        if (!peer) return toast('Enter a peer or client ID first.');
+        channelAdminAction('/channel/ban', { peer });
+    });
+    document.getElementById('btn-admin-unban')?.addEventListener('click', () => {
+        const peer = adminPeerInput?.value.trim();
+        if (!peer) return toast('Enter a peer or client ID first.');
+        channelAdminAction('/channel/unban', { peer });
+    });
+    document.getElementById('btn-admin-refresh')?.addEventListener('click', refreshChannelModeration);
 
     initMessenger();
 
@@ -676,7 +739,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Populate Downloads
             updateDownloadsTable(data.storage?.torrents || []);
-        } catch {}
+        } catch (e) { logger.debug('Status poll failed:', e); }
     }
 
     function updateDownloadsTable(torrents) {
@@ -801,7 +864,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     table.appendChild(tr);
                 });
             }
-        } catch {}
+        } catch (e) { logger.debug('Blobs refresh failed:', e); }
     }
 
     // Assets Registry
@@ -843,10 +906,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 tr.appendChild(sizeTd);
                 const chunksTd = document.createElement('td');
                 chunksTd.textContent = String(chunks);
-                tr.appendChild(chunksTd);
+                tr.appendChild(chanksTd);
                 table.appendChild(tr);
             });
-        } catch {}
+        } catch (e) { logger.debug('Assets refresh failed:', e); }
     }
 
     // Lattice Blocks Feed
@@ -878,7 +941,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const t4 = document.createElement('td'); t4.textContent = timeStr; tr.appendChild(t4);
                 table.appendChild(tr);
             });
-        } catch {}
+        } catch (e) { logger.debug('Lattice feed refresh failed:', e); }
     }
 
     // Devnet Airdrop
@@ -941,7 +1004,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function updateEconomy() {
-        try { const b = await jget('/bankroll'); const bal = document.getElementById('bankroll-balance'), st = document.getElementById('bankroll-status'); if (bal) bal.textContent = b.balance ?? '—'; if (st) st.textContent = b.status || '—'; } catch {}
+        try { const b = await jget('/bankroll'); const bal = document.getElementById('bankroll-balance'), st = document.getElementById('bankroll-status'); if (bal) bal.textContent = b.balance ?? '—'; if (st) st.textContent = b.status || '—'; } catch (e) { logger.debug('Bankroll poll failed:', e); }
         try {
             const txs = await jget('/transactions'); const table = document.getElementById('transactions-table')?.querySelector('tbody'); if (!table) return;
             const list = Array.isArray(txs) ? txs : (txs.transactions || []);
@@ -965,7 +1028,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const t4 = document.createElement('td'); t4.textContent = tx.timestamp ? new Date(tx.timestamp).toLocaleString() : ''; tr.appendChild(t4);
                 table.appendChild(tr);
             });
-        } catch {}
+        } catch (e) { logger.debug('Transactions refresh failed:', e); }
     }
 
     async function economyAction(kind) {
@@ -986,6 +1049,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const infoHash = document.getElementById('magnet-input')?.value.trim();
         if (!infoHash) return toast('Enter the 40-char InfoHash to remove.');
         try { const r = await fetch('/remove-torrent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ infoHash }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Remove failed'); showBox('torrent-action-result', 'torrent-action-json', d); updateStatus(); } catch (e) { toast(e.message); }
+    });
+    document.getElementById('btn-pause-torrent')?.addEventListener('click', async () => {
+        const infoHash = document.getElementById('magnet-input')?.value.trim();
+        if (!infoHash) return toast('Enter the 40-char InfoHash to pause.');
+        try { const r = await fetch('/pause-torrent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ infoHash }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Pause failed'); showBox('torrent-action-result', 'torrent-action-json', d); updateStatus(); } catch (e) { toast(e.message); }
+    });
+    document.getElementById('btn-resume-torrent')?.addEventListener('click', async () => {
+        const infoHash = document.getElementById('magnet-input')?.value.trim();
+        if (!infoHash) return toast('Enter the 40-char InfoHash to resume.');
+        try { const r = await fetch('/resume-torrent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ infoHash }) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Resume failed'); showBox('torrent-action-result', 'torrent-action-json', d); updateStatus(); } catch (e) { toast(e.message); }
     });
     document.getElementById('btn-upload-torrent')?.addEventListener('click', async () => {
         const file = document.getElementById('upload-file')?.files?.[0];
@@ -1051,11 +1124,21 @@ document.addEventListener('DOMContentLoaded', () => {
         tr.appendChild(td);
         table.appendChild(tr);
     }
+    // Global lattice-offline banner: visible while ANY lattice panel fetch fails,
+    // hidden again once all four succeed (self-healing on the 5s poll). Toggles
+    // the pre-rendered #lattice-offline-banner via classList only — no HTML sink.
+    function setLatticeBanner(offline) {
+        const banner = document.getElementById('lattice-offline-banner');
+        if (!banner) return;
+        banner.classList.toggle('hidden', !offline);
+    }
     async function updateLatticeState() {
-        try { const d = await jget('/proposals'); const list = d.proposals || []; fillTable('proposals-table', list.map(p => [cell(p.title || short(p.id)), badgeCell(p.status, p.status === 'passed' ? 'success' : ''), cell(`${Number(p.votesFor || 0).toFixed(1)} / ${Number(p.votesAgainst || 0).toFixed(1)}`)]), 'No proposals yet.', 3); } catch { panelOffline('proposals-table', 3); }
-        try { const d = await jget('/nfts'); const list = d.nfts || []; fillTable('nfts-table', list.map(n => [cell(n.name || short(n.id)), cell(short(n.owner), 'mono')]), 'No NFTs minted yet.', 2); } catch { panelOffline('nfts-table', 2); }
-        try { const d = await jget('/swaps'); const list = d.swaps || []; fillTable('swaps-table', list.map(x => [cell(x.amount), badgeCell(x.status, x.status === 'CLAIMED' ? 'success' : ''), cell(short(x.recipient), 'mono')]), 'No swaps yet.', 3); } catch { panelOffline('swaps-table', 3); }
-        try { const d = await jget('/anchors'); const list = d.anchors || []; fillTable('anchors-table', list.map(a => [cell(short(a.manifestId || a.id), 'mono'), cell(a.type)]), 'No anchored manifests yet.', 2); } catch { panelOffline('anchors-table', 2); }
+        let failures = 0;
+        try { const d = await jget('/proposals'); const list = d.proposals || []; fillTable('proposals-table', list.map(p => [cell(p.title || short(p.id)), badgeCell(p.status, p.status === 'passed' ? 'success' : ''), cell(`${Number(p.votesFor || 0).toFixed(1)} / ${Number(p.votesAgainst || 0).toFixed(1)}`)]), 'No proposals yet.', 3); } catch { panelOffline('proposals-table', 3); failures++; }
+        try { const d = await jget('/nfts'); const list = d.nfts || []; fillTable('nfts-table', list.map(n => [cell(n.name || short(n.id)), cell(short(n.owner), 'mono')]), 'No NFTs minted yet.', 2); } catch { panelOffline('nfts-table', 2); failures++; }
+        try { const d = await jget('/swaps'); const list = d.swaps || []; fillTable('swaps-table', list.map(x => [cell(x.amount), badgeCell(x.status, x.status === 'CLAIMED' ? 'success' : ''), cell(short(x.recipient), 'mono')]), 'No swaps yet.', 3); } catch { panelOffline('swaps-table', 3); failures++; }
+        try { const d = await jget('/anchors'); const list = d.anchors || []; fillTable('anchors-table', list.map(a => [cell(short(a.manifestId || a.id), 'mono'), cell(a.type)]), 'No anchored manifests yet.', 2); } catch { panelOffline('anchors-table', 2); failures++; }
+        setLatticeBanner(failures > 0);
     }
 
     document.getElementById('btn-submit-block')?.addEventListener('click', async () => {
@@ -1098,7 +1181,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const d = await jget('/peers');
             const diags = d.diagnostics || [];
             fillTable('peers-table', diags.map(p => [cell(short(p.peer), 'mono'), badgeCell(p.health || 'unknown', p.health === 'healthy' ? 'success' : 'danger'), cell(p.lastStatus || '—'), cell(`${p.totalSyncSuccesses || 0}/${p.totalSyncFailures || 0}`)]), 'No peers registered. Single-node mode.', 4);
-        } catch {}
+        } catch (e) { logger.debug('Peers poll failed:', e); }
     }
     document.getElementById('btn-add-peer')?.addEventListener('click', async () => {
         const addr = document.getElementById('peer-addr')?.value.trim();

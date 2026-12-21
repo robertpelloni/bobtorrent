@@ -167,6 +167,9 @@ func (r *Registry) PublishManifest(manifest map[string]interface{}, publicBaseUR
 	if len(manifest) == 0 {
 		return nil, fmt.Errorf("manifest is empty")
 	}
+	if err := validateManifestShape(manifest); err != nil {
+		return nil, err
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -224,6 +227,50 @@ func (r *Registry) PublishManifest(manifest map[string]interface{}, publicBaseUR
 		PublishedAt: publishedAt,
 		Manifest:    manifest,
 	}, nil
+}
+
+// validateManifestShape rejects structurally malformed manifests before they are
+// persisted. The gate is shape-only: sections that are absent are accepted
+// (e.g. erasure-free manifests, which the durability path relies on), but a
+// section that is present must have the expected types, and every listed shard
+// must carry a non-empty hash. This keeps junk out of the registry while
+// leaving shard-existence policy to the caller.
+func validateManifestShape(manifest map[string]interface{}) error {
+	if raw, ok := manifest["encryption"]; ok {
+		enc, ok := raw.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("manifest encryption must be an object")
+		}
+		if h, ok := enc["ciphertextHash"]; ok {
+			s, ok := h.(string)
+			if !ok || s == "" {
+				return fmt.Errorf("manifest encryption.ciphertextHash must be a non-empty string")
+			}
+		}
+	}
+	if raw, ok := manifest["erasure"]; ok {
+		erasure, ok := raw.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("manifest erasure must be an object")
+		}
+		if rawShards, ok := erasure["shards"]; ok {
+			shards, ok := rawShards.([]interface{})
+			if !ok {
+				return fmt.Errorf("manifest erasure.shards must be an array")
+			}
+			for i, rawShard := range shards {
+				shardMap, ok := rawShard.(map[string]interface{})
+				if !ok {
+					return fmt.Errorf("manifest erasure.shards[%d] must be an object", i)
+				}
+				hash, _ := shardMap["hash"].(string)
+				if hash == "" {
+					return fmt.Errorf("manifest erasure.shards[%d].hash must be a non-empty string", i)
+				}
+			}
+		}
+	}
+	return nil
 }
 
 func (r *Registry) ManifestPath(id string) string {

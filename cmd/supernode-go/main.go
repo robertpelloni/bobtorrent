@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -90,6 +91,10 @@ var (
 type torrentRecord struct {
 	Magnet   string `json:"magnet"`
 	InfoHash string `json:"infoHash"`
+	// Paused marks registry entries for torrents the operator paused via
+	// POST /pause-torrent. Paused entries keep their magnet but are not
+	// re-added to the client on boot; POST /resume-torrent revives them.
+	Paused bool `json:"paused,omitempty"`
 }
 
 // matchPlayer tracks one websocket client participating in lightweight
@@ -398,6 +403,14 @@ func startTrackerServices() {
 	mux.HandleFunc("/verify-attestation", withCORS(handleVerifyAttestation))
 	mux.HandleFunc("/add-torrent", withCORS(handleAddTorrent))
 	mux.HandleFunc("/remove-torrent", withCORS(handleRemoveTorrent))
+	mux.HandleFunc("/pause-torrent", withCORS(handlePauseTorrent))
+	mux.HandleFunc("/resume-torrent", withCORS(handleResumeTorrent))
+	mux.HandleFunc("/channel/role", withCORS(handleChannelRole))
+	mux.HandleFunc("/channel/ban", withCORS(handleChannelBan))
+	mux.HandleFunc("/channel/unban", withCORS(handleChannelUnban))
+	mux.HandleFunc("/channel/mute", withCORS(handleChannelMute))
+	mux.HandleFunc("/channel/unmute", withCORS(handleChannelUnmute))
+	mux.HandleFunc("/channel/moderation", withCORS(handleChannelModeration))
 	mux.HandleFunc("/upload", withCORS(handleUpload))
 	mux.HandleFunc("/ingest", withCORS(handleIngest))
 	mux.HandleFunc("/ingest/status", withCORS(handleIngestStatus))
@@ -466,6 +479,7 @@ func startMessenger() {
 		log.Printf("Messenger unavailable: %v", err)
 		return
 	}
+	loadChannelModeration()
 }
 
 func startI2PDatagram() {
@@ -695,6 +709,11 @@ func loadTorrentRegistry() {
 		if record.Magnet == "" {
 			continue
 		}
+		if record.Paused {
+			// Paused torrents stay out of the client until resumed.
+			pausedMagnetMap[record.InfoHash] = record.Magnet
+			continue
+		}
 		t, err := torrentClient.AddMagnet(record.Magnet)
 		if err != nil {
 			log.Printf("failed to reload torrent %s: %v", record.InfoHash, err)
@@ -734,6 +753,19 @@ func saveTorrentRegistry() {
 			InfoHash: ih,
 		})
 	}
+
+	// Paused torrents are kept in the registry with the paused flag so a
+	// restart does not silently resume them. Sorted for stable output.
+	paused := make([]torrentRecord, 0, len(pausedMagnetMap))
+	for ih, magnet := range pausedMagnetMap {
+		paused = append(paused, torrentRecord{
+			Magnet:   magnet,
+			InfoHash: ih,
+			Paused:   true,
+		})
+	}
+	sort.Slice(paused, func(i, j int) bool { return paused[i].InfoHash < paused[j].InfoHash })
+	records = append(records, paused...)
 
 	data, _ := json.MarshalIndent(records, "", "  ")
 	if err := os.WriteFile(torrentsFile, data, 0644); err != nil {
@@ -1822,6 +1854,9 @@ func handleAddTorrent(w http.ResponseWriter, r *http.Request) {
 
 	registryMu.Lock()
 	magnetMap[t.InfoHash().HexString()] = req.Magnet
+	// Adding a paused torrent's magnet back is an explicit resume: drop the
+	// paused record so the registry does not carry it twice.
+	delete(pausedMagnetMap, t.InfoHash().HexString())
 	registryMu.Unlock()
 	saveTorrentRegistry()
 
@@ -1865,6 +1900,11 @@ func handleRemoveTorrent(w http.ResponseWriter, r *http.Request) {
 
 	registryMu.Lock()
 	delete(magnetMap, req.InfoHash)
+	delete(magnetMap, ih.HexString())
+	// Removing a paused torrent clears its paused record too, so a later
+	// resume cannot resurrect it.
+	delete(pausedMagnetMap, req.InfoHash)
+	delete(pausedMagnetMap, ih.HexString())
 	registryMu.Unlock()
 	saveTorrentRegistry()
 
