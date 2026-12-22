@@ -298,3 +298,8 @@ ledger, consensus, governance, publishing, attestation) stay preserved but hidde
 - [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
 - [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged (monetary B/C, signature default, secret rotation/purge, admin-token gating).
 - No code changes; push withheld without green gate.
+
+## Loop cycle 2026-12-22 — gap deltas (session 01a29dac, escalated shell — visual + dual-agent attempts)
+- [x] Bubble vs Grouped render now verified live via real browser (Bubble overview + Grouped mesh-chat screenshots, zero visible defects; empty thread so message-style contrast unexercised) + canary 46/46 re-pass on restarted services (stopped by PID after).
+- [ ] Dual-agent QA still blocked after concrete attempts: no bobtorrent Muse project thread (generic `Chat - Bobbi` only — dispatch would violate thread-context rule); no public URL (only `tailscale.exe` available; funneling the wallet dashboard publicly needs Robert's go-ahead — not executed).
+- [ ] Owner decisions unchanged (monetary B/C, signature default, secret rotation/purge, admin-token gating, now + tailscale-funnel approval if external sweep is wanted).
