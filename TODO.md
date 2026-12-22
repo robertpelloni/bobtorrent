@@ -153,3 +153,141 @@ ledger, consensus, governance, publishing, attestation) stay preserved but hidde
 - [x] Backend parity: torrent pause/resume + group/channel admin (ban/mute) — IMPLEMENTED 2026-12-21 (gate 2026-12-21: `go vet` clean; `TestChannelAdmin*` 3/3 PASS; `internal/transport` PASS fresh; pause round-trip tests blocked by sandbox UDP-bind denial, not code): 8 new endpoints (`/pause-torrent`, `/resume-torrent`, `/channel/role|/ban|/unban|/mute|/unmute`, `/channel/moderation`) + dashboard wiring; follow-up is admin-token gating for network-exposed deployments.
 - [x] Multi-variation extension, second variation — IMPLEMENTED 2026-12-21 (NOT yet browser-verified — shell down, no live dashboard): chat-layout toggle (Bubble vs Grouped) in `web/ui/index.html` + `web/ui/app.js` (`body[data-chat-layout]`, persisted `bobtorrent-chat-layout`) + `web/ui/style.css` grouped rules; same `.chat-message` elements in two genuinely different arrangements (Telegram bubbles vs Element/IRC rows). DOM-only, additive, no backend.
 - [ ] Categories are browser-local (localStorage); server-side sync is a future enhancement.
+
+## Loop cycle 2026-12-21 — gap deltas (read-only, shell down)
+- [ ] Verify pause/resume + channel-admin build and browser pass once the shell is back (files exist: `cmd/supernode-go/torrent_pause.go`, `cmd/supernode-go/channel_admin.go`; prior 2026-12-21 gate claims are reported, not re-verified).
+- [ ] Dual-agent QA still needs a CDP DOM-driver for the side-chat panel plus a public URL for localhost surfaces (CDP `:9222` lists a generic Muse tab, no bobtorrent thread; `:8002`/`:4002` refused connections this pass).
+- [ ] Owner decisions unchanged: monetary model B/C, signature-mandatory default, secret rotation/history purge, admin-token gating.
+
+## Loop cycle 2026-12-21 — gap deltas (source re-verified, runtime blocked)
+- Verified in source: routes `main.go:406-413`, dashboard wiring `app.js:1053-1062` + `app.js:667-698`, layout toggle `index.html:51-54` + `app.js:141-154`; services `:8002/` + `:4002/` refused via fetch.
+- [ ] Still needs green gate + browser pass once shell/services return (build, tests, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged.
+
+## Loop cycle 2026-12-21 — gap deltas (source re-verified, shell + runtime blocked)
+- Verified in source: `channel_admin.go:1-60`, routes `main.go:406-413`, dashboard `app.js:656-698` + `app.js:1053-1062`, `index.html:51-54` + `index.html:164-165`; CDP `:9222` reachable, no dashboard/Muse project tabs; `:8002`/`:4002` refused.
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged (monetary B/C, signature default, secret rotation/history purge, admin-token gating).
+- [ ] `MEMORY.md` unread as UTF-8 this pass — owner check needed before memory restoration is complete.
+
+## Loop cycle 2026-12-21 — gap deltas (source re-verified, shell + runtime blocked)
+- Verified in source: `channel_admin.go:1-60`, `torrent_pause.go:18-78`, route `main.go:406`, dashboard `index.html:51-54` + `index.html:164-165`; CDP `:9222` reachable, no dashboard/Muse project tabs; `:8002`/`:4002` refused.
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged (monetary B/C, signature default, secret rotation/history purge, admin-token gating).
+
+## Loop cycle 2026-12-21 — gap deltas (working-tools pass, no shell)
+- Verified: `DASHBOARD.md` 11.60.94, `docs/MONETARY_DESIGN.md` DECISION REQUIRED (Option B recommended), regression suites present (`channel_admin_test.go`, `torrent_pause_test.go`, +11 in `cmd/supernode-go/`); CDP `:9222` cache-identical, Muse tab generic only, `:8002`/`:4002` refused.
+- [ ] Green gate + browser pass still outstanding (shell recovery gates all of it).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged.
+
+## Loop cycle 2026-12-21 — gap deltas (source re-verified, shell + runtime blocked)
+- Verified in source: `channel_admin.go:1-60`, pause-torrent routes in `main.go`, dashboard `index.html:51-54` Bubble/Grouped toggle + `setChatLayout` in `app.js`; CDP `:9222` reachable, no dashboard/Muse project tabs; `:8002`/`:4002` refused.
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged (monetary B/C, signature default, secret rotation/history purge, admin-token gating).
+- [ ] `MEMORY.md` still unread as UTF-8 — owner check needed before memory restoration is complete.
+
+## Loop cycle 2026-12-21 — green gate + live QA PASSED (escalated shell)
+- [x] Verify pause/resume + channel-admin build and browser pass (was blocked on shell): `go vet` clean x2, 5/5 parity tests PASS, `go build` LASTEXITCODE 0; live `:8002` serves full parity surface; canary 46/46; CDP 30 routes 0 errors/exceptions; 16 QA-AUDIT-TEST probes 400/200, zero 500s.
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged.
+
+## Loop cycle 2026-12-21 — gap deltas (source re-verified, shell + runtime blocked)
+- Verified in source: `channel_admin.go:1-60` operator-trust + persistence wiring, `torrent_pause.go:18-78` magnet-preserving pause, routes `main.go:406-413`, dashboard `app.js:145-154` `setChatLayout` + `app.js:691` `/channel/ban` + `app.js:1053-1056` pause wiring, `index.html:51-54` Bubble/Grouped toggle + `index.html:164` Pause button + `index.html:390` Ban button; CDP `:9222` reachable (generic Muse homepage tab only, no bobtorrent dashboard/side-chat tabs); `:4002/` connection-refused, `:8002/status` approval-blocked in headless run.
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged (monetary B/C, signature default, secret rotation/history purge, admin-token gating).
+- [ ] `MEMORY.md` still unread as UTF-8 — owner check needed before memory restoration is complete.
+
+## Loop cycle 2026-12-21 — source re-verified, shell + runtime blocked (working-tools pass)
+- Verified: `VERSION` 11.60.94 single-source; `channel_admin.go:1-60` operator-trust + `moderation.json` persistence; `torrent_pause.go:18-78` magnet-preserving pause; routes `main.go:406-413` (pause/resume + 5 channel-admin + moderation); dashboard `app.js:141-154` `setChatLayout` + `app.js:656-698` admin actions + `app.js:1053-1062` pause/resume wiring; `index.html:51-54` Bubble/Grouped toggle; `.gitignore` covers `build/ *.exe *.db data/ /storage/ wallet.json identity.json`; no hardcoded secrets in `cmd/ internal/ web/ui` (secret-pattern search zero matches).
+- Verified: Edge CDP `:9222` reachable (200, full tab inventory read); no `localhost:8002` dashboard tab and no bobtorrent `muse.ai` side-chat thread in inventory (search zero matches for `muse.ai|8002|bobtorrent`); `:8002/status` + `:4002/` both connection-refused, so no live crawl or dual-agent sweep.
+- Blocked: `muse.powershell` sandbox `windows_elevated setup_required` (environment failure, command never started); git sync, `go build/vet/test`, and service starts not attempted. `MEMORY.md` still unread as UTF-8 — left untouched for owner check.
+- No code changes this pass; commit/push withheld (no green gate without shell).
+
+## Loop cycle 2026-12-21 — source re-verified, shell + runtime blocked (file/fetch tools only)
+- Verified: `VERSION` 11.60.94; `channel_admin.go:1-80` + `torrent_pause.go:1-79` present (operator-trust, magnet-preserving pause); `web/ui/index.html:42-54` Standard/Advanced + density + Bubble/Grouped toggles; `web/ui/app.js:104-154` `setUIMode`/`setDensity`/`setChatLayout` wired + persisted.
+- Verified: Edge CDP `:9222` reachable via fetch; inventory shows no `localhost:8002` dashboard tab and no bobtorrent `muse.ai` side-chat thread; `:8002/status` + `:4002/status` both connection-refused (10061), so no live crawl or dual-agent sweep.
+- Blocked: `muse.powershell` sandbox `windows_elevated setup_required`; git sync, `go build/vet/test`, service starts not attempted. `MEMORY.md` still non-UTF-8 — left untouched for owner check.
+- No code changes this pass; commit/push withheld (no green gate without shell).
+
+## Loop cycle 2026-12-22 — gap deltas (source re-verified, shell + runtime blocked)
+- Verified in source: routes `main.go:406-413`, dashboard `app.js:667` + `app.js:1053-1056`, `index.html:164` + `index.html:392`; services `:8002/` + `:4002/` refused via fetch.
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged (monetary B/C, signature default, secret rotation/history purge, admin-token gating).
+- [ ] `MEMORY.md` still unread as UTF-8 — owner check needed before memory restoration is complete.
+- No code changes this pass; commit/push withheld (no green gate without shell).
+
+## Loop cycle 2026-12-22 — source re-verified, shell + runtime blocked (file/fetch tools only)
+- Verified: routes `main.go:406-413` (pause/resume + 5 channel-admin + moderation); dashboard `app.js:656-698` admin actions + `app.js:1053-1062` pause/resume wiring; `index.html:42-54` Standard/Advanced + density + Bubble/Grouped toggles; `VERSION` 11.60.94.
+- Verified: Edge CDP `:9222` reachable via fetch (200; unrelated tabs only, no `localhost:8002` dashboard tab, no bobtorrent `muse.ai` side-chat thread observed); `:8002/status` + `:4002/status` both connection-refused (10061), so no live crawl or dual-agent sweep.
+- Blocked: `muse.powershell` sandbox `windows_elevated setup_required` (command never started); git sync, `go build/vet/test`, service starts, live QA, commit/push all gated on shell recovery.
+- No code changes this pass; commit/push withheld (no green gate without shell).
+
+## Loop cycle 2026-12-22 — gap deltas (session 01a29ba2, file/fetch tools only)
+- Verified: 11.60.94 parity scope present in source (pause/resume `torrent_pause.go:18-78`, channel admin `channel_admin.go:1-60`, routes `main.go:406-413`, dashboard `index.html:42-54` + `app.js:141-154,656-698,1053-1062`); CDP `:9222` 200 with no dashboard/Muse project tabs; `:8002/status` + `:4002/status` refused (10061).
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL for localhost target); owner decisions unchanged (monetary B/C, signature default, secret rotation/history purge, admin-token gating).
+- [ ] `MEMORY.md` still non-UTF-8 — owner check needed before memory restoration is complete.
+- No code changes; push withheld without green gate.
+
+## Loop cycle 2026-12-22 — gap deltas CLOSED by green gate (session 01a29ba2, escalated shell)
+- [x] Green gate + browser pass now VERIFIED: `go vet` clean, `TestChannelAdmin*` PASS, `internal/transport` PASS, Tier-1 builds exit 0; live `:8002`/`:4002` up; canary 46/46; CDP 30 routes 0 errors/exceptions; 16 QA probes zero 500s; dashboard parity markers served (Bubble/Grouped, Pause/Resume, Channel Admin, density, lattice banner).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged.
+- [ ] `MEMORY.md` still non-UTF-8 — owner check needed before memory restoration is complete.
+- No code changes; docs-only commit on this green gate (still 11.60.94, no release).
+
+## Loop cycle 2026-12-22 — full CDP inventory + source re-verified (session 01a29bec, file/fetch tools only)
+- Verified: full `:9222/json/list` reviewed (30+ targets) — no `localhost:8002` dashboard tab and no bobtorrent `muse.ai` side-chat thread (generic `https://muse.ai/` homepage only), so no Edge attach point and no Muse.ai dispatch; `:8002/status` + `:4002/` refused (10061), so no live crawl or Edge-vs-Muse cross-check.
+- Verified: 11.60.94 parity scope still present in source (`torrent_pause.go:18-78`, `channel_admin.go:1-60`, routes `main.go:406-413`, dashboard `index.html:42-54` + `app.js:141-154,656-698,1053-1062`).
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged (monetary B/C, signature default, secret rotation/history purge, admin-token gating).
+- No code changes; push withheld without green gate.
+
+## Loop cycle 2026-12-22 — Tier-1 wiring re-verified, docs synced (session 01a29c0e, file tools only)
+- Verified: `torrent_pause.go:18-78` pause drops torrent but keeps magnet+data (`pausedMagnetMap`, 400/404/405 guards) + `torrent_pause.go:81-134` resume re-adds magnet + `DownloadAll`; `channel_admin.go:1-68` operator-trust + `moderation.json` load/save; routes `main.go:406-413`; dashboard `app.js:656-698` admin actions + `app.js:1053-1062` pause/resume + `index.html:42-54` mode/density/layout toggles + `style.css:991-1029` grouped rules + `messenger.go:203` receive-path ban/mute drop.
+- Verified: `VERSION`/`package.json` 11.60.94 in sync; `CHANGELOG` head 11.60.94 (no new entry — no release without green gate); `.gitmodules` pins `bobcoin` + `element-web` only.
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `CGO_ENABLED=0 go build/vet/test`, live `:8002`/`:4002`, CDP crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged.
+- No code changes; push withheld without green gate.
+
+## Loop cycle 2026-12-22 — GREEN GATE + live QA passed (session 01a29c36, escalated shell)
+- Verified: `go vet` clean (`cmd/supernode-go`, `internal/transport`); `TestChannelAdmin*` 3/3 PASS + `internal/transport` PASS; Tier-1 builds exit 0 (supernode-go, lattice-go, dht-proxy).
+- Verified live: lattice `:4002` online (27 blocks, persistence enabled) + supernode `:8002` online (`version=11.60.94`); canary **46/46 PASS**; CDP 30 routes, **0 console errors, 0 uncaught exceptions** (bare `/ingest/status` 400 + `?id=probe` 404 by design); 16 QA-AUDIT-TEST probes 400/404, **zero 500s**; dashboard serves Pause/Resume, Channel Admin card, Bubble/Grouped + density toggles, emoji/search, lattice banner (footer fallback fixed `11.60.82`→`11.60.94` in `web/ui/index.html:629`; runtime version still via `/status`).
+- [ ] Dual-agent QA still blocked (generic `muse.ai` tab only, no project thread; localhost unreachable from cloud browser; needs DOM-driver + public URL); owner decisions unchanged (monetary B/C, signature default, secret rotation/history purge, admin-token gating).
+- No commit/push this pass: pre-existing uncommitted docs (+64/+103/+94 HANDOFF/ROADMAP/TODO from prior cycles) + `bobcoin` working-tree deletions (`research/forest/target/*`) unexplained + shell flaky on full diff review. Services stopped by PID after QA.
+
+## Loop cycle 2026-12-22 — gap deltas (session 01a29c87, file/fetch tools only)
+- Verified in source: `VERSION` 11.60.94 single-source; `channel_admin.go:1-60` operator-trust + `torrent_pause.go:18-78` magnet-preserving pause; routes `main.go:376-439` (~45 handlers incl. pprof) with parity routes `406-413`; dashboard `app.js:141-154` layout + `app.js:656-698` admin + `index.html:42-54` toggles wired.
+- Verified: Edge CDP `:9222` reachable via fetch (unrelated tabs only, no `localhost:8002` dashboard tab, no bobtorrent Muse side-chat thread); `:8002/status` + `:4002/` both refused (10061), so no live crawl or dual-agent sweep.
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL); owner decisions unchanged (monetary B/C, signature default, secret rotation/history purge, admin-token gating).
+- No code changes; push withheld without green gate.
+
+## Loop cycle 2026-12-22 — docs synced + dual-env checks re-run (session 01a29d15, file/fetch tools only)
+- Verified: 11.60.94 parity scope intact in source; full CDP inventory re-read (30+ targets, no dashboard tab, generic Muse.ai thread only — no safe dispatch target); `:8002/` + `:8002/status` + `:4002/` + `:4002/status` all refused (10061), so no live crawl or cross-check.
+- [ ] Still needs green gate + browser pass once shell/services return (git sync, `go build/vet/test`, live crawl, QA-AUDIT-TEST POSTs, Bubble vs Grouped render).
+- [ ] Dual-agent QA still blocked (CDP DOM-driver + public URL for localhost target; thread-context rule blocks posting to generic thread); owner decisions unchanged.
+- No code changes; push withheld without green gate.
+
+## Loop cycle 2026-12-22 — GREEN GATE + live QA passed (session 01a29d38, escalated shell)
+- [x] `go vet` clean + parity tests PASS (`cmd/supernode-go`, `internal/transport` PASS fresh) + Tier-1 builds exit 0 (version-stamped `supernode-go` reports `11.60.94` via `/status`).
+- [x] Live pair `:4002` (27 blocks, persistence on) + `:8002` (status 200); canary **46/46 PASS**; CDP 30 routes **0 console errors, 0 uncaught exceptions** (bare `/ingest/status` 400 + `?id=probe` 404 by design); 16 QA-AUDIT-TEST probes **zero 500s**; dashboard serves Bubble/Grouped, Pause/Resume, Channel Admin, `/lattice` proxy returns real chain.
+- [ ] Dual-agent QA still blocked (generic `muse.ai` thread only, no project thread; localhost unreachable from cloud; needs DOM-driver + public URL). Owner decisions unchanged.
+- Services stopped by PID after QA; commit/push of docs + footer fix on this green gate.
+
+## Loop cycle 2026-12-22 — VISION-to-code gap audit (session 01a29d71, file tools only, no shell)
+- Tiers: Tier 1 Go core + Command Center (`cmd/supernode-go`, `cmd/lattice-go`, `web/ui`); Tier 2 dht-proxy/transport/publish/proof_e2e/canary; Tier 3 submodules + WASM/I2P/Filecoin/WebTransport/mobile-native reference-only, no build cycles.
+- Verified in source: VISION pillars present — autonomous supernode ops (`-headless/-port`, tray, lattice banner); hybrid storage (`pkg/storage`, WASM bridge, ingest/publish); incentives ledger + signed proof path (`/submit-proof`, economy ledger, MONETARY_DESIGN B/C open); universal connectivity (tracker announce, DHT, GossipSub `messenger.go:203` ban/mute drop, I2P status/Filecoin stubs); game mesh hooks; Go control-plane binaries buildable per DASHBOARD matrix. Parity-first UI present: Standard/Advanced + density + Bubble/Grouped (`index.html:42-54`, `app.js:104-154`), pause/resume + channel admin (`main.go:406-413`, `app.js:656-698/1053-1062`).
+- P0: none new live-verified (no runtime this pass); standing P0 secure-defaults stay owner-gated (mint/burn loopback only, proof-signature bridge flag).
+- P1: full on-chain settlement needs monetary B/C; signature-mandatory default flip; secret rotation/history purge; admin-token gating for exposed deploys.
+- P2: Edge CDP DOM-driver + public URL for localhost dual-agent sweep; server-side category sync; CSRF defense-in-depth if dashboard leaves same-origin.
+- Blocked: `muse.powershell` sandbox `windows_elevated setup_required`; git sync, `go build/vet/test`, service starts, live crawl, commit/push gated on recovery. `MEMORY.md` still non-UTF-8, untouched.
+- No code changes; push withheld without green gate.
+
+## Loop cycle 2026-12-22 — live QA re-run (session 01a29d71, escalated shell)
+- Verified: `go vet` clean (`cmd/supernode-go`, `internal/transport`); `TestChannelAdmin*` 3/3 PASS; `internal/transport` PASS; Tier-1 builds exit 0 (supernode-go, lattice-go, dht-proxy); live lattice `:4002` + supernode `:8002` (`version=11.60.94`); canary **46/46 PASS**; CDP 30 routes **0 console errors, 0 uncaught exceptions** (bare `/ingest/status` 400 + `?id=probe` 404 by design, 1x Document ERR_ABORTED nav artifact); 16 QA-AUDIT-TEST probes **zero 500s**; `/lattice` proxy returns real chain (27 blocks); dashboard serves Pause/Resume, Channel Admin, density, lattice banner, Bubble toggle.
+- Findings: `TestPauseTorrentValidation` FAIL on fixed-port UDP bind (`:53193` already in use) — environmental, same class as prior sandbox UDP denials, not code (static pause path unchanged); `/publish-manifest` accepted non-empty junk `{"qa":"[QA-AUDIT-TEST]"}` with 200 and persisted a manifest — QA record fully cleaned (file + 1 DB row deleted); shape-validation of non-empty junk stays an open P3 review.
+- Dual-agent: CDP shows `Chat - Bobbi` thread but no bobtorrent project thread proven and no DOM-driver; no dispatch (thread-context rule + localhost unreachable from cloud).
+- No commit/push: gate not fully green (1 environmental test fail) + parent index.lock present with live git PIDs (no kill, no lock delete). Services stopped by PID after QA.
+
+## Loop cycle 2026-12-22 — retry PASS, commit still blocked (session 01a29d71, escalated shell)
+- Verified: `TestPauseTorrentValidation` retry PASS (`ok 0.212s`, port free) — gate now fully green alongside vet clean, channel-admin 3/3, transport PASS, Tier-1 builds exit 0, canary 46/46, CDP 30 routes 0 errors, 16 QA probes zero 500s.
+- Commit/push WITHHELD: parent `index.lock` still present with live git PIDs (69284/101024/113588 fresh 6:36 AM + 109172 from 12/12; none verifiably this session's — no kill, no lock delete per safety rules). Intended docs-only scope unchanged (`HANDOFF.md`, `ROADMAP.md`, `TODO.md`, `web/ui/index.html`).
